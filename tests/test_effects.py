@@ -110,7 +110,7 @@ def test_first_path_render_uses_effect_pixels(stage: Stage) -> None:
     assert pixel.r == pytest.approx(128, abs=1) and pixel.g == pixel.b == 0
 
 
-@pytest.mark.parametrize("effect", list(Effect))
+@pytest.mark.parametrize("effect", [effect for effect in Effect if effect is not Effect.SCALE])
 def test_every_effect_animates_and_retains_the_static_equivalent(
     stage: Stage, effect: Effect
 ) -> None:
@@ -292,7 +292,7 @@ def test_approved_effect_record_fields_and_actor_ownership() -> None:
     from plocks import Puppet
     from plocks._commands import _AnimateEffect, _ChangeEffect, _ClearEffects, _SetEffect
 
-    assert "Effect" in plocks.__all__ and len(Effect) == 7
+    assert "Effect" in plocks.__all__ and len(Effect) == 8
     assert tuple(field.name for field in fields(_EffectRun)) == (
         "actor",
         "effect",

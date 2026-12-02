@@ -149,3 +149,127 @@ def test_during_rejects_two_scale_writers(stage: Stage) -> None:
     )
     with pytest.raises(StageError, match="same property"):
         tick(stage)
+
+
+def test_effect_scale_shares_real_scale_with_animation(stage: Stage) -> None:
+    from plocks import Effect
+
+    hero = Sprite(Image.rectangle(10, 10, color="red"))
+    friend = Sprite(Image.rectangle(10, 10, color="blue"))
+    stage.add(hero)
+    stage.add(friend)
+    action = hero.animate_effect(Effect.SCALE, to=2, seconds=1)
+    friend.glide_by(x=60, seconds=1)
+    tick(stage, 30)
+    assert hero.scale == pytest.approx(1.5)
+    assert hero.bounds.width == pytest.approx(15)
+    assert friend.x == pytest.approx(30)
+    tick(stage, 31)
+    assert action.done and hero.scale == 2
+    assert Effect.SCALE not in hero._effects
+
+
+def test_effect_set_change_clear_and_script(stage: Stage) -> None:
+    from plocks import Effect
+
+    hero = Sprite(Image.rectangle(10, 10, color="red"))
+    stage.add(hero)
+    action = hero.act(
+        hero.sequence()
+        .set_effect(Effect.SCALE, 2)
+        .change_effect(Effect.SCALE, by=-0.5)
+        .animate_effect(Effect.SCALE, to=3, seconds=0.1)
+    )
+    tick(stage, 7)
+    assert action.done and hero.scale == 3
+    hero.clear_effects()
+    tick(stage)
+    assert hero.scale == 1 and not hero._effects
+
+
+def test_effect_and_scale_writers_interrupt_each_other(stage: Stage) -> None:
+    from plocks import Effect
+
+    hero = Sprite(Image.rectangle(10, 10, color="red"))
+    stage.add(hero)
+    first = hero.animate_scale(to=2, seconds=1)
+    tick(stage, 15)
+    second = hero.animate_effect(Effect.SCALE, to=3, seconds=1)
+    tick(stage)
+    assert first.cancelled and not second.done
+    hero.scale = 0.5
+    assert second.cancelled
+    third = hero.animate_scale(to=3, seconds=1)
+    tick(stage, 15)
+    reset = hero.clear_effects()
+    tick(stage)
+    assert third.cancelled and reset.done and hero.scale == 1
+
+
+def test_scale_effect_validation_preserves_writer(stage: Stage) -> None:
+    from plocks import Effect
+
+    hero = Sprite(Image.rectangle(10, 10, color="red"))
+    stage.add(hero)
+    action = hero.animate_scale(to=2, seconds=1)
+    tick(stage, 10)
+    with pytest.raises(ValueError):
+        hero.set_effect(Effect.SCALE, 0)
+    with pytest.raises(ValueError):
+        hero.animate_effect(Effect.SCALE, to=-1, seconds=1)
+    assert not action.done
+    hero.change_effect(Effect.SCALE, by=-5)
+    with pytest.raises(ValueError, match="scale"):
+        tick(stage)
+    assert not action.done
+
+
+def test_scale_effect_puppet_and_clone(stage: Stage) -> None:
+    from plocks import Effect, Puppet
+
+    puppet = Puppet.stick_figure()
+    stage.add(puppet)
+    puppet.set_effect(Effect.SCALE, 2)
+    tick(stage)
+    clone = puppet.clone()
+    clone.change_effect(Effect.SCALE, by=-0.5)
+    tick(stage)
+    assert puppet.scale == 2 and clone.scale == 1.5
+    assert Effect.SCALE not in clone._effects
+
+
+def test_scale_effect_updates_physics() -> None:
+    from plocks import Effect
+    from plocks.physics import _native
+
+    stage = Stage(physics=True)
+    stage._state = "running"
+    try:
+        hero = Sprite(Image.rectangle(10, 20, color="red"))
+        stage.add(hero)
+        hero.set_effect(Effect.SCALE, 2)
+        tick(stage)
+        shape = next(iter(_native(hero.body).shapes))
+        assert shape.bb.right - shape.bb.left == pytest.approx(20)
+        assert shape.bb.top - shape.bb.bottom == pytest.approx(40)
+        hero.clear_effects()
+        tick(stage)
+        shape = next(iter(_native(hero.body).shapes))
+        assert shape.bb.right - shape.bb.left == pytest.approx(10)
+    finally:
+        close(stage)
+
+
+def test_clear_effects_conflicts_with_scale_inside_during(stage: Stage) -> None:
+    from plocks import StageError
+
+    hero = Sprite(Image.rectangle(10, 10, color="red"))
+    stage.add(hero)
+    hero.act(
+        hero.sequence().during(
+            hero.sequence().animate_scale(to=2, seconds=1),
+            meanwhile=hero.sequence().clear_effects(),
+        )
+    )
+    with pytest.raises(StageError, match="same property"):
+        tick(stage)

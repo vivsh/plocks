@@ -70,7 +70,7 @@ def test_fisheye_bulges_and_whirl_twists_source_coordinates() -> None:
     assert reverse.get_at((5, 3)) != twisted.get_at((5, 3))
 
 
-@pytest.mark.parametrize("effect", list(Effect))
+@pytest.mark.parametrize("effect", [effect for effect in Effect if effect is not Effect.SCALE])
 def test_transparent_images_remain_transparent(effect: Effect) -> None:
     output = paint(effect, 80, Image.rectangle(7, 5, color=(0, 0, 0, 0)))
     assert all(output.get_at((x, y)).a == 0 for x in range(7) for y in range(5))
@@ -81,6 +81,8 @@ def test_noop_values_reuse_source_and_extreme_finite_amounts_are_safe() -> None:
     actor._effects = {Effect.COLOR: 0, Effect.MOSAIC: 1, Effect.PIXELATE: 4}
     assert _settings(actor) == {} and _apply(actor.image._pixels, actor) is actor.image._pixels
     for effect in Effect:
+        if effect is Effect.SCALE:
+            continue
         output = paint(effect, 1e308)
         assert output.get_size() == (8, 8)
 

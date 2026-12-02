@@ -1048,12 +1048,13 @@ class Puppet(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         return _schedule(self, _AnimateScale(to, seconds, easing), after=after)
 
     def set_effect(self, effect: Effect, value: float, *, after: Action | None = None) -> Action:
-        """Schedule a graphic effect; zero restores its ordinary appearance.
+        """Schedule an effect; zero resets graphics, while SCALE uses 1 as normal.
 
         COLOR cycles every 200, GHOST clamps 0..100, BRIGHTNESS -100..100.
         Other amounts follow Effect's hover documentation. Values must be finite.
         Replacing an animated effect cancels its whole Action; other effects continue.
-        Returns immediately; use after to sequence. Physics and assets are unchanged.
+        SCALE changes actor size and physics; other effects only change appearance.
+        Returns immediately; use after to sequence.
         """
         from ._commands import _schedule, _SetEffect
 
@@ -1072,8 +1073,8 @@ class Puppet(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
     def clear_effects(self, *, after: Action | None = None) -> Action:
         """Schedule a reset of all graphic effects and cancel their active writers.
 
-        Does not replace the image/pose or change collision geometry. Returns an
-        Action; use after to clear following a flash or fade.
+        Resets scale to 1 as well as graphic effects, updating collision geometry.
+        Returns an Action; use after to clear following a flash or fade.
         """
         from ._commands import _ClearEffects, _schedule
 

@@ -24,6 +24,20 @@ async def _write(actor: Sprite | Puppet, effect: Effect, value: float, *, change
     if actor._stage is not stage:
         raise StageError("Effects require membership in the executing stage")
     amount = _number(value + (_value(actor, effect) if change else 0), "effect amount")
+    if effect is Effect.SCALE:
+        from ._containment import _changed
+        from .geometry import _positive
+        from .motion import _set_scale
+
+        _positive(amount, "scale")
+        _changed(actor, scale=amount)
+        _conflicts(actor, False, False, root, scale=True)
+        if actor._stage is not stage:
+            raise StageError("Effect target was detached during cancellation cleanup")
+        if change:
+            amount = _positive(actor.scale + value, "scale")
+        _set_scale(actor, amount, cancel=False)
+        return
     _conflicts(actor, False, False, root, effect=effect)
     if actor._stage is not stage:
         raise StageError("Effect target was detached during cancellation cleanup")
@@ -39,9 +53,15 @@ async def _clear(actor: Sprite | Puppet) -> None:
     stage, root, _, _ = await _context()
     if actor._stage is not stage:
         raise StageError("Effects require membership in the executing stage")
-    _conflicts(actor, False, False, root, all_effects=True)
+    from ._containment import _changed
+    from .motion import _set_scale
+
+    _changed(actor, scale=1)
+    _conflicts(actor, False, False, root, all_effects=True, scale=True)
     if actor._stage is not stage:
         raise StageError("Effect target was detached during cancellation cleanup")
+    if actor.scale != 1:
+        _set_scale(actor, 1, cancel=False)
     actor._effects.clear()
 
 
@@ -51,6 +71,11 @@ async def _animate(
     from ._operations import _context, _Delay, _EffectRun, _suspend
     from ._scripts import _conflicts
 
+    if effect is Effect.SCALE:
+        from ._operations import _animate_scale
+
+        await _animate_scale(actor, to, seconds, easing)
+        return
     stage, root, _, at = await _context()
     if actor._stage is not stage:
         raise StageError("Effects require membership in the executing stage")

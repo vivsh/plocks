@@ -13,12 +13,13 @@ if TYPE_CHECKING:
 
 
 class Effect(Enum):
-    """Scratch-style graphic effects; zero restores the ordinary appearance.
+    """Scratch-style effects; zero restores appearance except SCALE, which uses 1.
 
     COLOR cycles every 200; GHOST is 0..100 percent transparency; BRIGHTNESS
     is -100..100. WHIRL twists in degrees, PIXELATE uses abs(value)/10 pixel
     blocks, MOSAIC repeats copies, and FISHEYE bulges or pinches the picture.
-    Effects never alter image assets, bounds, physics, or speech bubbles.
+    SCALE changes actor size and physics; the other effects only change pixels.
+    Effects never alter shared image assets or speech bubbles.
     """
 
     COLOR = "color"
@@ -28,6 +29,7 @@ class Effect(Enum):
     MOSAIC = "mosaic"
     BRIGHTNESS = "brightness"
     GHOST = "ghost"
+    SCALE = "scale"
 
 
 def _validate(effect: Effect, value: float) -> None:
@@ -48,6 +50,9 @@ def _amount(effect: Effect, value: float) -> float:
 
 def _value(actor: Sprite | Puppet, effect: Effect, now: float | None = None) -> float:
     """Borrow a scalar or sample the identical fiber-owned request without storing progress."""
+    if effect is Effect.SCALE:
+        return actor.scale
+
     from ._operations import _EffectRun
     from .motion import _ease
 

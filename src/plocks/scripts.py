@@ -266,6 +266,7 @@ class Script(Generic[_T]):  # noqa: UP046 -- explicit invariance protects editab
         """Set a finite graphic amount when reached; records a command, schedules nothing.
 
         GHOST is 0..100, BRIGHTNESS -100..100 and COLOR cycles every 200.
+        SCALE is a positive size multiplier; 1 restores original size.
         Replaces an active same-effect writer, cancelling its enclosing Action.
         """
         self._commands.append(_SetEffect(effect, value))
@@ -277,7 +278,7 @@ class Script(Generic[_T]):  # noqa: UP046 -- explicit invariance protects editab
         return self
 
     def clear_effects(self) -> Self:
-        """Reset all effects when reached; cancels active effect writers, keeps images/poses."""
+        """Reset effects and scale to 1, cancelling their writers; keep images and poses."""
         self._commands.append(_ClearEffects())
         return self
 

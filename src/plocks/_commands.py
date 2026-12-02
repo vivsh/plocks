@@ -725,6 +725,8 @@ class _SetEffect(_Command[Actor]):
 
     def __post_init__(self) -> None:
         _validate_effect(self.effect, self.value)
+        if self.effect is Effect.SCALE:
+            _positive(self.value, "scale")
 
     async def run(self, actor: Actor) -> None:
         from ._effects import _write
@@ -781,6 +783,8 @@ class _AnimateEffect(_Command[Actor]):
 
     def __post_init__(self) -> None:
         _validate_effect(self.effect, self.to)
+        if self.effect is Effect.SCALE:
+            _positive(self.to, "scale")
         _number(self.seconds, "seconds", minimum=0)
         if not isinstance(self.easing, Ease):
             raise TypeError("Use an Ease value")
