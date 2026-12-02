@@ -163,6 +163,25 @@ def _body_direction(body: Body) -> float:
     return (90 - degrees(_native(body).angle)) % 360
 
 
+def _set_scale(actor: Sprite | Puppet, value: float, *, cancel: bool) -> None:
+    from ._containment import _changed
+    from ._scripts import _conflicts
+    from .geometry import _positive
+    from .physics import Body
+
+    value = _positive(value, "scale")
+    position = _changed(actor, scale=value)
+    if cancel:
+        _conflicts(actor, False, False, scale=True)
+        position = _changed(actor, scale=value)
+    if isinstance(actor._transform, Body):
+        from ._physics import _replace_shape
+
+        _replace_shape(actor._transform, actor._transform.shape, value)
+    actor._scale = value
+    _set_position(actor, position)
+
+
 def _set_position(actor: Sprite | Puppet, position: Point) -> None:
     from ._containment import _position
     from ._physics import _ONE_WAY, _one_way, _space

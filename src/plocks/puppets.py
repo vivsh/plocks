@@ -348,17 +348,9 @@ class Puppet(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
 
     @scale.setter
     def scale(self, value: float) -> None:
-        value = _positive(value, "scale")
-        from ._containment import _changed
-        from .motion import _set_position
+        from .motion import _set_scale
 
-        position = _changed(self, scale=value)
-        if isinstance(self._transform, Body):
-            from ._physics import _replace_shape
-
-            _replace_shape(self._transform, self._transform.shape, value)
-        self._scale = value
-        _set_position(self, position)
+        _set_scale(self, value, cancel=True)
 
     @property
     def visible(self) -> bool:
@@ -1036,6 +1028,24 @@ class Puppet(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         from ._commands import _ClearBubble, _schedule
 
         return _schedule(self, _ClearBubble(), after=after)
+
+    def animate_scale(
+        self,
+        *,
+        to: float,
+        seconds: float,
+        easing: Ease = Ease.LINEAR,
+        after: Action | None = None,
+    ) -> Action:
+        """Resize over simulated seconds, including bounds and physical shape.
+
+        ``to`` is a positive size multiplier; 1 is the original size. A new
+        scale writer cancels the previous action. Pause freezes the animation.
+        Returns an Action immediately; use ``after`` to run it after another.
+        """
+        from ._commands import _AnimateScale, _schedule
+
+        return _schedule(self, _AnimateScale(to, seconds, easing), after=after)
 
     def set_effect(self, effect: Effect, value: float, *, after: Action | None = None) -> Action:
         """Schedule a graphic effect; zero restores its ordinary appearance.

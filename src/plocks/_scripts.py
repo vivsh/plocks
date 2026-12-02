@@ -27,6 +27,8 @@ from ._operations import (
     _PoseRun,
     _Request,
     _sample_glide,
+    _sample_scale,
+    _ScaleRun,
     _SoundWait,
     _TorqueRun,
 )
@@ -269,6 +271,7 @@ def _conflicts(
     bubble: bool = False,
     effect: Effect | None = None,
     all_effects: bool = False,
+    scale: bool = False,
 ) -> None:
     stage = actor._stage
     if stage is None:
@@ -278,7 +281,8 @@ def _conflicts(
             request = fiber.waiting
             if (
                 not isinstance(
-                    request, (_Glide, _CellMove, _ImageRun, _PoseRun, _BubbleRun, _EffectRun)
+                    request,
+                    (_Glide, _CellMove, _ImageRun, _PoseRun, _BubbleRun, _EffectRun, _ScaleRun),
                 )
                 or request.actor is not actor
             ):
@@ -287,7 +291,8 @@ def _conflicts(
             if deadline is not None and deadline <= stage.time + 1e-12:
                 continue
             overlap = (
-                (isinstance(request, _CellMove) and (x or y))
+                (isinstance(request, _ScaleRun) and scale)
+                or (isinstance(request, _CellMove) and (x or y))
                 or (isinstance(request, _EffectRun) and (all_effects or request.effect is effect))
                 or (bubble and isinstance(request, _BubbleRun))
                 or (visual and isinstance(request, (_ImageRun, _PoseRun)))
@@ -309,7 +314,10 @@ def _detach(stage: Stage, actor: Sprite | Puppet) -> None:
         for root in stage._actions
         if any(action._actor is actor for action in _walk(root))
         or any(
-            isinstance(f.waiting, (_Glide, _CellMove, _ImageRun, _PoseRun, _BubbleRun, _EffectRun))
+            isinstance(
+                f.waiting,
+                (_Glide, _CellMove, _ImageRun, _PoseRun, _BubbleRun, _EffectRun, _ScaleRun),
+            )
             and f.waiting.actor is actor
             for f in _fibers(root)
         )
@@ -359,6 +367,8 @@ def _sample(stage: Stage) -> None:
                     break
             elif isinstance(fiber.waiting, _Glide):
                 _sample_glide(fiber.waiting, stage.time)
+            elif isinstance(fiber.waiting, _ScaleRun):
+                _sample_scale(fiber.waiting, stage.time)
 
     from ._containment import _sample as contain
 
@@ -444,6 +454,8 @@ def _ready(stage: Stage, root: Action, request: _Request, at: float) -> float | 
     if deadline is not None:
         if isinstance(request, _Glide):
             _sample_glide(request, stage.time)
+        if isinstance(request, _ScaleRun):
+            _sample_scale(request, stage.time)
         if stage.time + 1e-12 < deadline:
             return None
         _freeze(request, deadline, cancel=False)
@@ -515,7 +527,16 @@ def _advance(stage: Stage, root: Action, fiber: _Fiber, at: float) -> float | No
                 yielded
                 if isinstance(
                     yielded,
-                    (_Glide, _CellMove, _ImageRun, _PoseRun, _BubbleRun, _EffectRun, _SoundWait),
+                    (
+                        _Glide,
+                        _CellMove,
+                        _ImageRun,
+                        _PoseRun,
+                        _BubbleRun,
+                        _EffectRun,
+                        _ScaleRun,
+                        _SoundWait,
+                    ),
                 )
                 else None,
                 stage.time,
@@ -540,6 +561,7 @@ def _advance(stage: Stage, root: Action, fiber: _Fiber, at: float) -> float | No
                 _SoundWait,
                 _BubbleRun,
                 _EffectRun,
+                _ScaleRun,
             ),
         ):
             raise StageError("Scripts must await Plocks operations, not asyncio or external I/O")
@@ -559,7 +581,10 @@ def _stop_actor(actor: Sprite | Puppet, action: Action | None) -> None:
     for root in tuple(stage._actions):
         owned = any(a._actor is actor and (action is None or a is action) for a in _walk(root))
         operating = action is None and any(
-            isinstance(f.waiting, (_Glide, _CellMove, _ImageRun, _PoseRun, _BubbleRun, _EffectRun))
+            isinstance(
+                f.waiting,
+                (_Glide, _CellMove, _ImageRun, _PoseRun, _BubbleRun, _EffectRun, _ScaleRun),
+            )
             and f.waiting.actor is actor
             for f in _fibers(root)
         )

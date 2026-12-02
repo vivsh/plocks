@@ -76,3 +76,16 @@ its speech bubble stays readable. Effects also keep the picture's size and ancho
 
 **Make it yours:** change the bird's color animation to a whirl. Or combine a
 pixelated dinosaur with a brightness flash!
+
+## Grow and shrink
+
+Scale changes the actor's size, including its collision shape:
+
+```python
+grow = hero.animate_scale(to=2, seconds=1)
+hero.animate_scale(to=1, seconds=1, after=grow)
+```
+
+`1` is the original size, `2` is twice as big, and `0.5` is half as big.
+You can also use `.animate_scale(to=2, seconds=1)` in a script. Scale must
+be greater than zero. Pausing the game pauses the animation.

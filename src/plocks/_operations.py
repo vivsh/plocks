@@ -66,6 +66,16 @@ class _CellMove:
 
 
 @dataclass(frozen=True, slots=True)
+class _ScaleRun:
+    actor: Sprite | Puppet
+    start: float
+    end: float
+    started: float
+    seconds: float
+    easing: Ease
+
+
+@dataclass(frozen=True, slots=True)
 class _EffectRun:
     actor: Sprite | Puppet
     effect: Effect
@@ -77,7 +87,8 @@ class _EffectRun:
 
 
 type _Request = (
-    _EffectRun
+    _ScaleRun
+    | _EffectRun
     | _CellMove
     | _ForceRun
     | _TorqueRun
@@ -172,6 +183,49 @@ async def _glide(
         await _suspend(_Delay(stage.time + 1 / stage.tick_rate))
     else:
         await _suspend(operation)
+
+
+async def _animate_scale(actor: Sprite | Puppet, to: float, seconds: float, easing: Ease) -> None:
+    from ._scripts import _conflicts
+    from .errors import StageError
+    from .geometry import _positive
+
+    to = _positive(to, "scale")
+    stage, root, _, at = await _context()
+    if actor._stage is not stage:
+        raise StageError("Scale animation requires membership in the executing stage")
+    _number(at + seconds, "scale deadline")
+    # Check containment before cancelling a currently valid writer.
+    from ._containment import _changed
+
+    _changed(actor, scale=to)
+    _conflicts(actor, False, False, root, scale=True)
+    if actor._stage is not stage:
+        raise StageError("Scale target was detached during cancellation cleanup")
+    operation = _ScaleRun(actor, actor.scale, to, at, seconds, easing)
+    if seconds == 0:
+        _sample_scale(operation, stage.time)
+        await _suspend(_Delay(_number(stage.time + 1 / stage.tick_rate, "scale deadline")))
+    else:
+        await _suspend(operation)
+
+
+def _sample_scale(operation: _ScaleRun, now: float) -> None:
+    from .motion import _set_scale
+
+    progress = (
+        1.0
+        if not operation.seconds or now + 1e-12 >= operation.started + operation.seconds
+        else min(1.0, max(0.0, (now - operation.started) / operation.seconds))
+    )
+    progress = _ease(progress, operation.easing)
+    value = (
+        operation.end
+        if progress == 1
+        else (1 - progress) * operation.start + progress * operation.end
+    )
+    if value != operation.actor.scale:
+        _set_scale(operation.actor, value, cancel=False)
 
 
 def _sample_glide(operation: _Glide, now: float) -> None:
@@ -311,7 +365,7 @@ def _sample_pose(operation: _PoseRun, now: float) -> Pose:
 def _deadline(request: _Request) -> float | None:
     if isinstance(request, (_Delay, _BubbleRun)):
         return request.deadline
-    if isinstance(request, (_Glide, _CellMove, _ForceRun, _TorqueRun, _EffectRun)):
+    if isinstance(request, (_Glide, _CellMove, _ForceRun, _TorqueRun, _EffectRun, _ScaleRun)):
         return request.started + request.seconds
     if isinstance(request, _ImageRun):
         return request.started + sum(request.definition.durations)

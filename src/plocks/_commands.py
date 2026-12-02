@@ -755,6 +755,24 @@ class _ClearEffects(_Command[Actor]):
 
 
 @dataclass(frozen=True, slots=True)
+class _AnimateScale(_Command[Actor]):
+    to: float
+    seconds: float
+    easing: Ease
+
+    def __post_init__(self) -> None:
+        _positive(self.to, "scale")
+        _number(self.seconds, "seconds", minimum=0)
+        if not isinstance(self.easing, Ease):
+            raise TypeError("Use an Ease value")
+
+    async def run(self, actor: Actor) -> None:
+        from ._operations import _animate_scale
+
+        await _animate_scale(actor, self.to, self.seconds, self.easing)
+
+
+@dataclass(frozen=True, slots=True)
 class _AnimateEffect(_Command[Actor]):
     effect: Effect
     to: float

@@ -10,6 +10,7 @@ from typing_extensions import deprecated
 from ._commands import (
     Actor,
     _AnimateEffect,
+    _AnimateScale,
     _BounceOnEdge,
     _ChangeEffect,
     _ClearBubble,
@@ -254,6 +255,11 @@ class Script(Generic[_T]):  # noqa: UP046 -- explicit invariance protects editab
     def clear_bubble(self) -> Self:
         """Clear speech or thought when reached, interrupting any timed bubble writer. Records a command; schedules nothing."""
         self._commands.append(_ClearBubble())
+        return self
+
+    def animate_scale(self, *, to: float, seconds: float, easing: Ease = Ease.LINEAR) -> Self:
+        """Resize to a positive multiplier over simulated seconds, including physics."""
+        self._commands.append(_AnimateScale(to, seconds, easing))
         return self
 
     def set_effect(self, effect: Effect, value: float) -> Self:
