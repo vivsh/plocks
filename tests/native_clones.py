@@ -51,7 +51,7 @@ def main() -> None:
     driver = ""
     focus_restores = 0
 
-    @source.on_clone
+    @source.on_clone_start
     def initialize(event: Event[Sprite[Health], None]) -> None:
         assert event.source is source and event.target in copies
         event.target.state.health = 3

@@ -420,17 +420,17 @@ def clone_example() -> None:
     assert_type(enemy.clone().state.health, int)
     assert_type(person.clone().state.coins, list[int])
     assert_type(enemy.is_clone, bool)
-    enemy.on_clone(enemy.sequence().wait(0.2))
-    person.on_clone(person.sequence().wait(0.2))
+    enemy.on_clone_start(enemy.sequence().wait(0.2))
+    person.on_clone_start(person.sequence().wait(0.2))
 
-    @enemy.on_clone
+    @enemy.on_clone_start
     def launched(event: Event[Sprite[PlayerState], None]) -> None:
         assert_type(event.target, Sprite[PlayerState])
         assert_type(event.data, None)
         event.target.body.velocity = (200, 0)
         event.target.state.coins = list(event.target.state.coins)
 
-    @person.on_clone
+    @person.on_clone_start
     def animated(event: Event[Puppet[PlayerState], None]) -> Script[Puppet]:
         event.target.state.health = 50
         return event.target.sequence().wait(1)
@@ -505,17 +505,15 @@ def gameplay_foundations() -> None:
 
 
 def image_assets() -> None:
-    """Images, anchors, typed custom loaders and deprecated aliases retain precise types."""
+    """Images, anchors and typed custom loaders retain precise types."""
     from collections.abc import Mapping
 
-    from plocks import Anchor, Costume, Image, ImageGrid, ImageMap, ImageSource, SpriteSheet
+    from plocks import Anchor, Image, ImageGrid, ImageMap, ImageSource
 
     image = Image("atlas.png", anchor=Anchor.BOTTOM_CENTER)
     assert_type(image.with_anchor(Anchor.TOP_CENTER), Image)
     assert_type(image.with_anchor((1, 2)), Image)
     assert_type(image.with_anchor(x=1, y=2), Image)
-    assert_type(Costume("hero.png"), Image)
-    assert_type(SpriteSheet(image, frame_size=(16, 24)), ImageGrid)
 
     def custom(atlas: Image) -> Mapping[str, Image]:
         return {"hero": atlas.cropped(0, 0, 16, 24).with_anchor(Anchor.BOTTOM_CENTER)}

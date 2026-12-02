@@ -12,8 +12,6 @@ from collections.abc import Iterable, Mapping, Sequence
 from math import ceil, floor
 from types import MappingProxyType
 
-from typing_extensions import deprecated
-
 from .geometry import Bounds, Point, _integer, _number, _point
 from .imaging import Image, ImageSource, _image
 
@@ -507,17 +505,6 @@ class TiledBackground:
     @image.setter
     def image(self, value: ImageSource) -> None:
         self._image = _image(value)
-
-    @property
-    @deprecated("costume is deprecated; use image")
-    def costume(self) -> Image:
-        """Deprecated alias for image; reads the same current visual."""
-        return self.image
-
-    @costume.setter
-    @deprecated("costume is deprecated; use image")
-    def costume(self, value: ImageSource) -> None:
-        self.image = value
 
     @property
     def area(self) -> Bounds | None:

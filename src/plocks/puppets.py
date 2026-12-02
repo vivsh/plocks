@@ -6,8 +6,6 @@ from collections.abc import Callable, Iterable, Mapping
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Generic, Self, TypeVar, cast, overload
 
-from typing_extensions import deprecated
-
 from ._operations import _PoseRun, _sample_pose
 from ._scripts import WhenBusy, _conflicts
 from .actions import Action
@@ -188,33 +186,15 @@ class Puppet(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         return cast("Puppet[_State_co]", _clone(self))
 
     @overload
-    def on_clone(
-        self, work: Callable[[Event[Self, None]], _R]
-    ) -> Callable[[Event[Self, None]], _R]: ...
-    @overload
-    def on_clone(self, work: Script[Puppet] | Script[Actor]) -> None: ...
-    def on_clone(self, work: object) -> object:
-        """Bind a script or callback(event) to each newly created clone.
-
-        event.target is the new clone, event.source is the actor it copied, and
-        event.data is None. Use event.target in inherited handlers. Attach before
-        registering. Each clone inherits a snapshot of existing registrations.
-        """
-        from .stage import _attached
-
-        return _attached(self)._on_actor_clone(self, work)
-
-    @overload
     def on_clone_start(
         self, work: Callable[[Event[Self, None]], _R]
     ) -> Callable[[Event[Self, None]], _R]: ...
     @overload
     def on_clone_start(self, work: Script[Puppet] | Script[Actor]) -> None: ...
     def on_clone_start(self, work: object) -> object:
-        """Clear spelling of on_clone: run on a new clone at its next script phase.
+        """Run on a new clone at its next script phase.
 
         event.source is its prototype; event.target is the newly attached clone.
-        Existing on_clone remains supported with exactly the same behavior.
         """
         from .stage import _attached
 
@@ -1029,24 +1009,6 @@ class Puppet(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
 
         return _schedule(self, _ClearBubble(), after=after)
 
-    def animate_scale(
-        self,
-        *,
-        to: float,
-        seconds: float,
-        easing: Ease = Ease.LINEAR,
-        after: Action | None = None,
-    ) -> Action:
-        """Resize over simulated seconds, including bounds and physical shape.
-
-        ``to`` is a positive size multiplier; 1 is the original size. A new
-        scale writer cancels the previous action. Pause freezes the animation.
-        Returns an Action immediately; use ``after`` to run it after another.
-        """
-        from ._commands import _AnimateScale, _schedule
-
-        return _schedule(self, _AnimateScale(to, seconds, easing), after=after)
-
     def set_effect(self, effect: Effect, value: float, *, after: Action | None = None) -> Action:
         """Schedule an effect; zero resets graphics, while SCALE uses 1 as normal.
 
@@ -1139,13 +1101,6 @@ class Puppet(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         from ._commands import _schedule, _SetPartImage
 
         return _schedule(self, _SetPartImage(joint, image), after=after)
-
-    @deprecated("set_part_costume is deprecated; use set_part_image")
-    def set_part_costume(
-        self, joint: str, costume: ImageSource, *, after: Action | None = None
-    ) -> Action:
-        """Deprecated alias for set_part_image; changes the same attachment."""
-        return self.set_part_image(joint, costume, after=after)
 
     def sequence(self) -> Script[Puppet]:
         """Create an empty reusable Script with this actor's capabilities.

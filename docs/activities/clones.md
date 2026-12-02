@@ -121,6 +121,6 @@ End runs after removal: `event.target` is already detached and the count has cha
 `event.source` is its prototype. Return nothing from this function. You can update
 a score or create another copy from an attached original. Closing the stage does
 not call end handlers. A copy removed before its queued start can have an end
-without a start. The shorter `on_clone` spelling still works for start handlers.
+without a start.
 
 For a short-lived copy, use `copy.remove_after(seconds=2)` instead of a timer flag.

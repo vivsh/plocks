@@ -224,7 +224,7 @@ def test_failed_physics_configuration_rolls_back_the_created_body(physics: Stage
     """A failure after native attachment leaves only the original body and registrations."""
     source = Sprite(IMAGE)
     physics.add(source)
-    source.on_clone(Script(Sprite).wait(1))
+    source.on_clone_start(Script(Sprite).wait(1))
     native = source.body._native
     source.body.shape = source.body.shape  # Clone explicit fixed geometry.
     error = ArithmeticError("configuration failed")
@@ -248,7 +248,7 @@ def test_repeated_physics_clone_removal_releases_bodies_and_actions(physics: Sta
     source.body.shape = Box(20, 80)
     source.body.mass = 3
 
-    @source.on_clone
+    @source.on_clone_start
     def launch(event: Event[Puppet, None]) -> None:
         event.target.body.force(x=10, seconds=10)
 

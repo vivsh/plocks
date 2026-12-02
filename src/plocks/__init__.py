@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from ._commands import Actor as Actor
 from ._scripts import WhenBusy as WhenBusy
 from .actions import Action as Action
@@ -56,7 +54,6 @@ from .geometry import Point as Point
 from .geometry import distance as distance
 from .image_map import ImageMap as ImageMap
 from .imaging import Anchor as Anchor
-from .imaging import CostumeSource as CostumeSource
 from .imaging import Image as Image
 from .imaging import ImageGrid as ImageGrid
 from .imaging import ImageSource as ImageSource
@@ -93,15 +90,6 @@ from .ui import Label as Label
 from .ui import Panel as Panel
 from .ui import ProgressBar as ProgressBar
 
-if TYPE_CHECKING:
-    Costume = Image
-    SpriteSheet = ImageGrid
-else:
-    from .imaging import _legacy_asset
-
-    __getattr__ = _legacy_asset
-
-
 __all__ = (
     "Action",
     "Actor",
@@ -127,8 +115,6 @@ __all__ = (
     "Color",
     "Condition",
     "Connection",
-    "Costume",
-    "CostumeSource",
     "DrawCallback",
     "Ease",
     "Edge",
@@ -173,7 +159,6 @@ __all__ = (
     "Sound",
     "Spring",
     "Sprite",
-    "SpriteSheet",
     "Stage",
     "StageError",
     "TileMap",

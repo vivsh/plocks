@@ -6,8 +6,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import TYPE_CHECKING, overload
-from warnings import warn
+from typing import overload
 
 import pygame
 from PIL import Image as PillowImage
@@ -466,28 +465,4 @@ class ImageGrid:
         )
 
 
-# Static aliases preserve constructor signatures and exact runtime type identity.
-if TYPE_CHECKING:
-    Costume = Image
-    SpriteSheet = ImageGrid
-
-type CostumeSource = ImageSource
-"""Deprecated: use ImageSource. Includes immutable Image, path and Pillow inputs."""
-
-
-def _legacy_asset(name: str) -> type[Image | ImageGrid]:
-    """Resolve the two deprecated asset names without wrapping their classes."""
-    if name == "Costume":
-        warn("Costume is deprecated; use Image", DeprecationWarning, stacklevel=2)
-        return Image
-    if name == "SpriteSheet":
-        warn("SpriteSheet is deprecated; use ImageGrid", DeprecationWarning, stacklevel=2)
-        return ImageGrid
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-
-
-if not TYPE_CHECKING:
-    __getattr__ = _legacy_asset
-
-
-__all__ = ("Anchor", "Costume", "CostumeSource", "Image", "ImageGrid", "ImageSource", "SpriteSheet")
+__all__ = ("Anchor", "Image", "ImageGrid", "ImageSource")

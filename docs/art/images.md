@@ -116,6 +116,3 @@ pictures = ImageMap(assets / "ground.png", metadata=load_pictures)
 The function runs once. It can read JSON, CSV or another format you choose.
 Use `hero.set_image(picture, after=walking)` to change a picture after an action.
 Use `hero.images(frames, fps=8)` to play a flipbook.
-
-Older code using `Costume`, `SpriteSheet`, `costume` or `costumes` still works,
-but gives a deprecation notice. Use `Image`, `ImageGrid`, `image` and `images` now.

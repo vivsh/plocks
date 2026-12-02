@@ -5,12 +5,9 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Generic, Self, TypeVar, cast, overload
 
-from typing_extensions import deprecated
-
 from ._commands import (
     Actor,
     _AnimateEffect,
-    _AnimateScale,
     _BounceOnEdge,
     _ChangeEffect,
     _ClearBubble,
@@ -257,11 +254,6 @@ class Script(Generic[_T]):  # noqa: UP046 -- explicit invariance protects editab
         self._commands.append(_ClearBubble())
         return self
 
-    def animate_scale(self, *, to: float, seconds: float, easing: Ease = Ease.LINEAR) -> Self:
-        """Resize to a positive multiplier over simulated seconds, including physics."""
-        self._commands.append(_AnimateScale(to, seconds, easing))
-        return self
-
     def set_effect(self, effect: Effect, value: float) -> Self:
         """Set a finite graphic amount when reached; records a command, schedules nothing.
 
@@ -346,41 +338,6 @@ class Script(Generic[_T]):  # noqa: UP046 -- explicit invariance protects editab
         """Replace an existing attachment without changing topology or interrupting pose motion. Records a command; schedules nothing."""
         self._commands.append(_SetPartImage(joint, image))
         return self
-
-    @deprecated("set_costume is deprecated; use set_image")
-    def set_costume(self: Script[Sprite], costume: ImageSource) -> Script[Sprite]:
-        """Deprecated alias for set_image; records the same command."""
-        return self.set_image(costume)
-
-    @overload
-    @deprecated("costumes is deprecated; use images")
-    def costumes(
-        self: Script[Sprite], frames: Iterable[ImageSource], *, fps: float
-    ) -> Script[Sprite]: ...
-    @overload
-    @deprecated("costumes is deprecated; use images")
-    def costumes(
-        self: Script[Sprite], frames: Iterable[ImageSource], *, durations: Iterable[float]
-    ) -> Script[Sprite]: ...
-    @deprecated("costumes is deprecated; use images")
-    def costumes(
-        self: Script[Sprite],
-        frames: Iterable[ImageSource],
-        *,
-        fps: float | None = None,
-        durations: Iterable[float] | None = None,
-    ) -> Script[Sprite]:
-        """Deprecated alias for images; records the same timed pass."""
-        if fps is not None and durations is None:
-            return self.images(frames, fps=fps)
-        if durations is not None and fps is None:
-            return self.images(frames, durations=durations)
-        raise ValueError("Supply exactly one of fps or durations")
-
-    @deprecated("set_part_costume is deprecated; use set_part_image")
-    def set_part_costume(self: Script[Puppet], joint: str, costume: ImageSource) -> Script[Puppet]:
-        """Deprecated alias for set_part_image; records the same attachment edit."""
-        return self.set_part_image(joint, costume)
 
 
 def _message_arguments(message: object, target: object, wait: bool) -> None:

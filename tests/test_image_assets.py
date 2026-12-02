@@ -248,23 +248,23 @@ def test_duplicate_json_keys_and_missing_files(tmp_path: Path) -> None:
         ImageMap(path)
 
 
-def test_deprecated_assets_remain_exact_aliases() -> None:
-    """Legacy constructor access warns without introducing another type or pixel owner."""
+def test_removed_asset_aliases_are_not_public() -> None:
+    """Only the image names are available, including through wildcard imports."""
     import plocks
     from plocks import imaging
 
-    with pytest.warns(DeprecationWarning, match="use Image"):
-        assert plocks.Costume is Image
-    with pytest.warns(DeprecationWarning, match="use ImageGrid"):
-        assert plocks.SpriteSheet is ImageGrid
-    with pytest.warns(DeprecationWarning, match="use Image"):
-        assert imaging.Costume is Image
-    with pytest.raises(AttributeError):
-        getattr(plocks, "not_an_asset" + "_name")
+    for name in ("Costume", "SpriteSheet", "CostumeSource"):
+        assert not hasattr(plocks, name)
+        assert not hasattr(imaging, name)
+        assert name not in plocks.__all__
+    namespace: dict[str, object] = {}
+    exec("from plocks import *", namespace)  # noqa: S102 -- fixed import checks exports
+    assert namespace["Image"] is Image
+    assert namespace["ImageGrid"] is ImageGrid
 
 
-def test_legacy_methods_share_immediate_state_actions_and_writer_cancellation() -> None:
-    """Old names forward to the canonical API, including generic scripts and part edits."""
+def test_image_methods_and_scripts_remain_available() -> None:
+    """The supported image APIs handle immediate, sequenced, and Puppet changes."""
     image = Image(PillowImage.new("RGBA", (8, 8), "red"))
     blue = Image(PillowImage.new("RGBA", (8, 8), "blue"))
     stage = Stage()
@@ -275,38 +275,23 @@ def test_legacy_methods_share_immediate_state_actions_and_writer_cancellation() 
         stage.add(obj)
     stage._state, stage._last_wall = "running", 0
     try:
-        with pytest.warns(DeprecationWarning):
-            assert hero.costume is image
-        with pytest.warns(DeprecationWarning):
-            hero.costume = blue
-        assert hero.image is blue
-        with pytest.warns(DeprecationWarning):
-            action = hero.set_costume(image)
-        with pytest.warns(DeprecationWarning):
-            animation = hero.costumes((image, blue), durations=(0.05, 0.05), after=action)
+        hero.image = blue
+        action = hero.set_image(image)
+        animation = hero.images((image, blue), durations=(0.05, 0.05), after=action)
         advance(stage, 1 / 60)
         assert action.done
         hero.image = blue
         assert animation.cancelled
-        with pytest.warns(DeprecationWarning):
-            script = Script(Sprite).set_costume(image).costumes((image,), fps=10)
-        with pytest.warns(DeprecationWarning):
-            parts = Script(Puppet).set_part_costume("root", blue)
-        hero.act(script)
-        puppet.act(parts)
-        with pytest.warns(DeprecationWarning):
-            background.costume = blue
-        with pytest.warns(DeprecationWarning):
-            assert background.costume is background.image
+        hero.act(Script(Sprite).set_image(image).images((image,), fps=10))
+        puppet.act(Script(Puppet).set_part_image("root", blue))
+        background.image = blue
         advance(stage, 2 / 60)
-        assert puppet.parts["root"] is blue
-        with warnings.catch_warnings(record=True) as seen:
-            warnings.simplefilter("always")
-            hero.image = blue
-            hero.set_image(image)
-            hero.images((image,), fps=10)
-            puppet.set_part_image("root", image)
-        assert not seen
+        assert puppet.parts["root"] is blue and background.image is blue
+        for name in ("costume", "set_costume", "costumes"):
+            assert not hasattr(hero, name)
+        assert not hasattr(background, "costume")
+        assert not hasattr(puppet, "set_part_costume")
+        assert not hasattr(Script(Sprite), "costumes")
     finally:
         close(stage)
 
@@ -335,12 +320,3 @@ def test_async_custom_loader_is_rejected_without_leaking_coroutine() -> None:
             ImageMap(PillowImage.new("RGBA", (1, 1)), metadata=invalid)
         gc.collect()
     assert not seen
-
-
-def test_legacy_star_imports_resolve_identity_aliases() -> None:
-    """The explicit export lists keep old constructor names available to existing code."""
-    namespace: dict[str, object] = {}
-    with pytest.warns(DeprecationWarning):
-        exec("from plocks import *", namespace)  # noqa: S102 -- fixed import tests legacy Python semantics
-    assert namespace["Costume"] is namespace["Image"] is Image
-    assert namespace["SpriteSheet"] is namespace["ImageGrid"] is ImageGrid

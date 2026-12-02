@@ -89,6 +89,6 @@ hero.animate_effect(Effect.SCALE, to=1, seconds=1, after=grow)
 ```
 
 `1` is the original size, `2` is twice as big, and `0.5` is half as big.
-You can also use `hero.animate_scale(to=2, seconds=1)`, or either form in a
-script. Scale must
+You can use `.animate_effect(Effect.SCALE, to=2, seconds=1)` in a script.
+Scale must
 be greater than zero. Pausing the game pauses the animation.

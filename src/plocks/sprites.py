@@ -5,8 +5,6 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Generic, Self, TypeVar, cast, overload
 
-from typing_extensions import deprecated
-
 from ._operations import _ImageRun, _sample_image
 from ._scripts import WhenBusy, _conflicts
 from .actions import Action
@@ -198,33 +196,15 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         return cast("Sprite[_State_co]", _clone(self))
 
     @overload
-    def on_clone(
-        self, work: Callable[[Event[Self, None]], _R]
-    ) -> Callable[[Event[Self, None]], _R]: ...
-    @overload
-    def on_clone(self, work: Script[Sprite] | Script[Actor]) -> None: ...
-    def on_clone(self, work: object) -> object:
-        """Bind a script or callback(event) to each newly created clone.
-
-        event.target is the new clone, event.source is the actor it copied, and
-        event.data is None. Use event.target in inherited handlers. Attach before
-        registering. Each clone inherits a snapshot of existing registrations.
-        """
-        from .stage import _attached
-
-        return _attached(self)._on_actor_clone(self, work)
-
-    @overload
     def on_clone_start(
         self, work: Callable[[Event[Self, None]], _R]
     ) -> Callable[[Event[Self, None]], _R]: ...
     @overload
     def on_clone_start(self, work: Script[Sprite] | Script[Actor]) -> None: ...
     def on_clone_start(self, work: object) -> object:
-        """Clear spelling of on_clone: run on a new clone at its next script phase.
+        """Run on a new clone at its next script phase.
 
         event.source is its prototype; event.target is the newly attached clone.
-        Existing on_clone remains supported with exactly the same behavior.
         """
         from .stage import _attached
 
@@ -407,17 +387,6 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         except BaseException:
             self._visual = previous
             raise
-
-    @property
-    @deprecated("costume is deprecated; use image")
-    def costume(self) -> Image:
-        """Deprecated alias for image; reads the same current visual."""
-        return self.image
-
-    @costume.setter
-    @deprecated("costume is deprecated; use image")
-    def costume(self, value: ImageSource) -> None:
-        self.image = value
 
     @property
     def bounds(self) -> Bounds:
@@ -1065,24 +1034,6 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
 
         return _schedule(self, _ClearBubble(), after=after)
 
-    def animate_scale(
-        self,
-        *,
-        to: float,
-        seconds: float,
-        easing: Ease = Ease.LINEAR,
-        after: Action | None = None,
-    ) -> Action:
-        """Resize over simulated seconds, including bounds and physical shape.
-
-        ``to`` is a positive size multiplier; 1 is the original size. A new
-        scale writer cancels the previous action. Pause freezes the animation.
-        Returns an Action immediately; use ``after`` to run it after another.
-        """
-        from ._commands import _AnimateScale, _schedule
-
-        return _schedule(self, _AnimateScale(to, seconds, easing), after=after)
-
     def set_effect(self, effect: Effect, value: float, *, after: Action | None = None) -> Action:
         """Schedule an effect; zero resets graphics, while SCALE uses 1 as normal.
 
@@ -1184,41 +1135,6 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         from ._commands import _Images, _schedule
 
         return _schedule(self, _Images(frames, fps=fps, durations=durations), after=after)
-
-    @deprecated("set_costume is deprecated; use set_image")
-    def set_costume(self, costume: ImageSource, *, after: Action | None = None) -> Action:
-        """Deprecated alias for set_image; preserves Action/after sequencing."""
-        return self.set_image(costume, after=after)
-
-    @overload
-    @deprecated("costumes is deprecated; use images")
-    def costumes(
-        self, frames: Iterable[ImageSource], *, fps: float, after: Action | None = None
-    ) -> Action: ...
-    @overload
-    @deprecated("costumes is deprecated; use images")
-    def costumes(
-        self,
-        frames: Iterable[ImageSource],
-        *,
-        durations: Iterable[float],
-        after: Action | None = None,
-    ) -> Action: ...
-    @deprecated("costumes is deprecated; use images")
-    def costumes(
-        self,
-        frames: Iterable[ImageSource],
-        *,
-        fps: float | None = None,
-        durations: Iterable[float] | None = None,
-        after: Action | None = None,
-    ) -> Action:
-        """Deprecated alias for images; uses the same image writer and timing."""
-        if fps is not None and durations is None:
-            return self.images(frames, fps=fps, after=after)
-        if durations is not None and fps is None:
-            return self.images(frames, durations=durations, after=after)
-        raise ValueError("Supply exactly one of fps or durations")
 
     def sequence(self) -> Script[Sprite]:
         """Create an empty reusable Script with this actor's capabilities.

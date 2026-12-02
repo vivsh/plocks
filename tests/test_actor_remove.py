@@ -31,7 +31,7 @@ def test_clone_handler_can_remove_receiver_without_stage() -> None:
     actor = Sprite(Image.rectangle(10, 10))
     stage.add(actor)
 
-    @actor.on_clone
+    @actor.on_clone_start
     def born(event: Event[Sprite, None]) -> None:
         event.target.remove()
 
@@ -73,3 +73,13 @@ def test_source_can_clone_again_after_repeated_clone_removal(
         assert replacement is not original and replacement._stage is stage
     finally:
         close(stage)
+
+
+def test_clone_start_is_the_single_clone_start_handler_name() -> None:
+    """Cloning exposes one consistent pair of start and end handler names."""
+    from plocks import Image, Puppet, Sprite
+
+    for actor in (Sprite(Image.rectangle(8, 8, color="red")), Puppet.stick_figure()):
+        assert callable(actor.on_clone_start)
+        assert callable(actor.on_clone_end)
+        assert not hasattr(actor, "on_clone")

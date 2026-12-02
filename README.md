@@ -255,7 +255,7 @@ copy.position = (100, 0)
 
 Copies inherit the character's controls and get their own position. With physics
 enabled, each gets its own body too.
-Use `@hero.on_clone` to start each copy, and `event.target` inside inherited functions.
+Use `@hero.on_clone_start` to start each copy, and `event.target` inside inherited functions.
 Remove a copy with `stage.remove(copy)`. Try the [clone activity](docs/activities/clones.md).
 
 ## 🧰 Python tools you'll meet

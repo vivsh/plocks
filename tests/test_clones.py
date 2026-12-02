@@ -49,7 +49,7 @@ def test_desktop_clone_input_physics_and_cleanup() -> None:
     copies: list[Sprite] = []
     births: list[Sprite] = []
 
-    @hero.on_clone
+    @hero.on_clone_start
     def born(event: Event[Sprite, None]) -> None:
         assert event.source is hero and event.data is None
         actor = event.target
@@ -193,7 +193,7 @@ def test_clone_start_is_deferred_inherited_once_and_has_source(world: Stage) -> 
     def started(event: Event[Sprite, None]) -> None:
         starts.append(event.target)
 
-    @source.on_clone
+    @source.on_clone_start
     def born(event: Event[Sprite, None]) -> None:
         assert event.data is None
         events.append((event.source, event.target, event.target.x))
@@ -241,7 +241,7 @@ def test_clone_start_script_update_and_broadcast_inheritance(world: Stage) -> No
     """Direct startup scripts, updates and targeted messages operate independently."""
     source = Sprite(IMAGE, state=EnemyState)
     world.add(source)
-    source.on_clone(Script(Sprite).move(10))
+    source.on_clone_start(Script(Sprite).move(10))
     message = Message[int]("damage")
     updates: list[Sprite[EnemyState]] = []
 
@@ -358,7 +358,7 @@ def test_removal_cancels_pending_start_and_readding_does_not_restore_handlers(wo
     world.add(source)
     called: list[Sprite] = []
 
-    @source.on_clone
+    @source.on_clone_start
     def born(event: Event[Sprite, None]) -> None:
         called.append(event.target)
 
@@ -377,7 +377,7 @@ def test_pause_and_suspension_preserve_pending_clone_starts(world: Stage) -> Non
     """Clearing held input never discards initialization, which waits until simulation resumes."""
     source = Sprite(IMAGE)
     world.add(source)
-    source.on_clone(Script(Sprite).move(20))
+    source.on_clone_start(Script(Sprite).move(20))
     ticks(world, 1)
     world.pause()
     clone = source.clone()
@@ -397,7 +397,7 @@ def test_source_action_cancellation_does_not_own_the_new_clone(world: Stage) -> 
     """Queued clone starts are not structured children of the action that created them."""
     source = Sprite(IMAGE)
     world.add(source)
-    source.on_clone(Script(Sprite).glide_by(x=60, seconds=1))
+    source.on_clone_start(Script(Sprite).glide_by(x=60, seconds=1))
     message = Message[None]("spawn")
     copies: list[Sprite] = []
 
@@ -506,7 +506,7 @@ def test_failed_state_copy_and_registration_commit_leave_no_partial_clone(world:
     assert caught.value is failure and list(world.objects) == [source] and not world._pending
     valid = Sprite(IMAGE)
     world.add(valid)
-    valid.on_clone(Script(Sprite).wait(1))
+    valid.on_clone_start(Script(Sprite).wait(1))
     with (
         patch("plocks._cloning._inherit", side_effect=RuntimeError("inherit failed")),
         pytest.raises(RuntimeError, match="inherit failed"),
@@ -521,7 +521,7 @@ def test_repeated_spawning_does_not_accumulate_registrations(world: Stage) -> No
     source = Sprite(IMAGE)
     world.add(source)
     message = Message[None]("hello")
-    source.on_clone(Script(Sprite).wait(10))
+    source.on_clone_start(Script(Sprite).wait(10))
     source.on_button_down(
         GamepadButton.LEFT, Script(Sprite).wait(10), repeat=0.1, gamepad=world.gamepads[0]
     )
@@ -564,7 +564,7 @@ def test_clone_callback_failure_preserves_traceback_and_closes_everything() -> N
     stage.add(source)
     error = LookupError("clone initialization")
 
-    @source.on_clone
+    @source.on_clone_start
     def fail(event: Event[Sprite, None]) -> None:
         raise error
 
@@ -624,7 +624,7 @@ def test_partial_inheritance_rollback_and_source_repeat_are_preserved(world: Sta
 
     source = Sprite(IMAGE)
     world.add(source)
-    source.on_clone(Script(Sprite).wait(1))
+    source.on_clone_start(Script(Sprite).wait(1))
     source.on_button_down(
         GamepadButton.LEFT, Script(Sprite).wait(1), repeat=0.2, gamepad=world.gamepads[0]
     )
@@ -659,7 +659,7 @@ def test_generations_are_queued_without_recursive_delivery(world: Stage) -> None
     world.add(source)
     births: list[Sprite[EnemyState]] = []
 
-    @source.on_clone
+    @source.on_clone_start
     def reproduce(event: Event[Sprite[EnemyState], None]) -> None:
         clone = event.target
         births.append(clone)
@@ -681,11 +681,11 @@ def test_clone_can_remove_itself_during_its_start(world: Stage) -> None:
     world.add(source)
     reached: list[Sprite] = []
 
-    @source.on_clone
+    @source.on_clone_start
     def remove(event: Event[Sprite, None]) -> None:
         world.remove(event.target)
 
-    @source.on_clone
+    @source.on_clone_start
     def later(event: Event[Sprite, None]) -> None:
         reached.append(event.target)
 
@@ -762,7 +762,7 @@ def test_clone_start_overflow_is_observed_and_all_bodies_are_retired() -> None:
     stage.gamepads[0].map_key(Key.Z, GamepadButton.R)
     source = Sprite(IMAGE)
     stage.add(source)
-    source.on_clone(Script(Sprite).wait(10))
+    source.on_clone_start(Script(Sprite).wait(10))
     clones = [source.clone() for _ in range(129)]
     with pytest.raises(StageError, match="128-execution"):
         stage.run()
@@ -790,7 +790,7 @@ def test_queued_clone_start_survives_source_removal(world: Stage) -> None:
     world.add(source)
     origins: list[object] = []
 
-    @source.on_clone
+    @source.on_clone_start
     def begin(event: Event[Sprite, None]) -> Script[Sprite]:
         origins.append(event.source)
         return event.target.sequence().move(20)
@@ -807,7 +807,7 @@ def test_resuming_during_paused_input_keeps_clone_start_order(world: Stage) -> N
     world.add(source)
     births: list[Sprite] = []
 
-    @source.on_clone
+    @source.on_clone_start
     def born(event: Event[Sprite, None]) -> None:
         births.append(event.target)
 
@@ -832,7 +832,7 @@ def test_message_resume_does_not_initialize_clones_in_a_paused_ui_cycle(world: S
     signal = Message[None]("resume")
     births: list[Sprite] = []
 
-    @source.on_clone
+    @source.on_clone_start
     def born(event: Event[Sprite, None]) -> None:
         births.append(event.target)
 
@@ -858,7 +858,7 @@ def test_deferring_one_clone_keeps_later_starts_in_order(world: Stage) -> None:
     world.add(source)
     births: list[Sprite] = []
 
-    @source.on_clone
+    @source.on_clone_start
     def born(event: Event[Sprite, None]) -> None:
         births.append(event.target)
         if len(births) == 1:
