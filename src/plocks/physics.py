@@ -382,6 +382,28 @@ class Body:
         """
         return self.shape_cast(distance=distance, direction=direction, ignore=ignore) is None
 
+    def ground_ahead(
+        self,
+        *,
+        distance: float,
+        max_drop: float = 4,
+        direction: float | None = None,
+    ) -> bool:
+        """Check for a supporting surface just ahead of this body's collider.
+
+        Look distance world pixels beyond its leading edge and up to max_drop
+        pixels below its feet. The horizontal component of direction chooses
+        the side; by default use the actor's facing. Vertical headings return
+        False. The probe looks straight down in world coordinates.
+
+        Solid surfaces and one-way platforms from above can count. Sensors and
+        excluded collision groups are skipped. This checks one spot without
+        moving anything. Distances must be finite and nonnegative.
+        """
+        from ._casts import _ground_ahead
+
+        return _ground_ahead(self, distance, max_drop, direction)
+
     @property
     def collision_group(self) -> str:
         """Read the live group. Set collision_group in the actor constructor; tiles use 'terrain'."""

@@ -1,5 +1,9 @@
 """Continuous, read-only physics queries and their beginner convenience methods."""
 
+from pathlib import Path
+from runpy import run_path
+from typing import cast
+
 import pytest
 
 from plocks import (
@@ -14,7 +18,7 @@ from plocks import (
     Stage,
     TileMap,
 )
-from plocks._runtime import close
+from plocks._runtime import advance, close
 
 
 def test_thin_tile_sweep_first_path() -> None:
@@ -142,6 +146,189 @@ def test_one_way_direction_and_hit_snapshot() -> None:
         grid.set_tile(row=0, column=0, tile=None)
         assert down.point == pytest.approx((0, 0)) and down.target is grid
         assert stage.physics.raycast((0, -20), (0, 20)) is None
+    finally:
+        close(stage)
+
+
+def test_ground_ahead_checks_the_platform_beyond_the_leading_edge() -> None:
+    """The forward path stays clear over a ledge while ground ahead disappears."""
+    stage = Stage(physics=True)
+    actor = Sprite(Image.rectangle(20, 20), x=50, y=10)
+    floor = TileMap(
+        ["##."], {"#": Image.rectangle(32, 32)}, tile_size=(32, 32), solid={"#"}, x=0, y=0
+    )
+    stage.add(floor)
+    stage.add(actor)
+    try:
+        before = actor.position, actor.direction, actor.body.velocity, tuple(stage.objects)
+        assert actor.body.ground_ahead(distance=3, max_drop=0)
+        assert not actor.body.ground_ahead(distance=5)
+        assert actor.body.can_travel(distance=5)
+        assert (
+            actor.position,
+            actor.direction,
+            actor.body.velocity,
+            tuple(stage.objects),
+        ) == before
+        actor.x = 17
+        assert actor.body.ground_ahead(distance=5, max_drop=0)  # Exactly on the tile seam.
+    finally:
+        close(stage)
+
+
+@pytest.mark.parametrize("shape", [Box(8, 8, center=(3, 0)), Circle(4, center=(3, 0))])
+def test_ground_ahead_uses_scaled_offset_collider_and_requested_heading(
+    shape: Box | Circle,
+) -> None:
+    """A larger image does not move the probe, and checking left keeps the actor facing right."""
+    stage = Stage(physics=True)
+    actor = Sprite(Image.rectangle(60, 60), shape=shape, x=12, y=8, scale=2)
+    floor = Sprite(Image.rectangle(32, 8), x=16, y=-4, body_type=BodyType.STATIC)
+    stage.add(floor)
+    stage.add(actor)
+    try:
+        assert actor.body.ground_ahead(distance=5)
+        assert not actor.body.ground_ahead(distance=7)
+        assert not actor.body.ground_ahead(distance=7, direction=45)
+        assert actor.body.ground_ahead(distance=7, direction=-45)
+        assert actor.body.ground_ahead(distance=7, direction=270)
+        assert not actor.body.ground_ahead(distance=7, direction=180)
+        assert not actor.body.ground_ahead(distance=7, direction=360)
+        assert actor.direction == 90
+    finally:
+        close(stage)
+
+
+def test_ground_ahead_uses_rotated_collider_bounds() -> None:
+    """Rotating a narrow box changes its feet and leading edge in world coordinates."""
+    stage = Stage(physics=True)
+    actor = Sprite(Image.rectangle(4, 20), x=20, y=2, direction=0, shape=Box(4, 20))
+    floor = Sprite(Image.rectangle(32, 8), x=16, y=-4, body_type=BodyType.STATIC)
+    stage.add(floor)
+    stage.add(actor)
+    try:
+        assert actor.body.ground_ahead(distance=1, direction=90, max_drop=0)
+        assert not actor.body.ground_ahead(distance=3, direction=90)
+        actor.direction = 90
+        actor.y = 10
+        assert actor.body.ground_ahead(distance=3, max_drop=0)
+        actor.direction = 0
+        assert not actor.body.ground_ahead(distance=1, direction=90)
+    finally:
+        close(stage)
+
+
+@pytest.mark.parametrize("moving", [False, True])
+def test_ground_ahead_respects_one_way_platforms_and_drop_limit(moving: bool) -> None:
+    """One-way tiles and kinematic platforms count from above, including exact-height hits."""
+    stage = Stage(physics=True)
+    actor = Sprite(Image.rectangle(10, 10), y=11)
+    platform: TileMap | Sprite
+    if moving:
+        platform = Sprite(
+            Image.rectangle(32, 4), x=24, y=-2, body_type=BodyType.KINEMATIC, one_way=True
+        )
+    else:
+        platform = TileMap(
+            ["P"], {"P": Image.rectangle(32, 16)}, tile_size=(32, 16), one_way={"P"}, x=8, y=0
+        )
+    stage.add(platform)
+    stage.add(actor)
+    try:
+        assert not actor.body.ground_ahead(distance=10)
+        assert actor.body.ground_ahead(distance=10, max_drop=6)
+        actor.y = 5
+        assert actor.body.ground_ahead(distance=10, max_drop=0)
+        actor.y = 4.95
+        assert actor.body.ground_ahead(distance=10, max_drop=0)
+        actor.y = 4
+        assert not actor.body.ground_ahead(distance=10, max_drop=0)
+        if isinstance(platform, Sprite):
+            platform.x += 50
+            actor.y = 5
+            assert not actor.body.ground_ahead(distance=10)
+            assert actor.body.ground_ahead(distance=60)
+    finally:
+        close(stage)
+
+
+def test_ground_ahead_ignores_sensors_and_surfaces_excluded_by_either_body() -> None:
+    """Only surfaces that can support this body count, regardless of their visibility."""
+    stage = Stage(physics=True)
+    actor = Sprite(Image.rectangle(10, 10), y=5, collision_group="hero", collides_with={"floor"})
+    sensor = Sprite(
+        Image.rectangle(12, 8), x=15, y=-4, body_type=BodyType.STATIC, collision_group="floor"
+    )
+    excluded = Sprite(
+        sensor.image,
+        x=15,
+        y=-4,
+        body_type=BodyType.STATIC,
+        collision_group="floor",
+        collides_with={"enemy"},
+    )
+    terrain = TileMap(
+        ["#"], {"#": Image.rectangle(32, 32)}, tile_size=(32, 32), solid={"#"}, x=8, y=0
+    )
+    for obj in (actor, sensor, excluded, terrain):
+        stage.add(obj)
+    sensor.body.sensor = True
+    try:
+        assert not actor.body.ground_ahead(distance=10)
+        sensor.visible = False
+        sensor.body.sensor = False
+        assert actor.body.ground_ahead(distance=10)
+        actor.body.sensor = True
+        assert not actor.body.ground_ahead(distance=10)
+    finally:
+        close(stage)
+
+
+def test_ground_ahead_validates_inputs_and_requires_an_attached_body() -> None:
+    """Invalid geometry fails even for a vertical heading and stale handles are rejected."""
+    stage = Stage(physics=True)
+    actor = Sprite(Image.rectangle(10, 10))
+    stage.add(actor)
+    try:
+        body = actor.body
+        assert not body.ground_ahead(distance=0)
+        with pytest.raises(ValueError, match="distance"):
+            body.ground_ahead(distance=-1, direction=0)
+        with pytest.raises(ValueError, match="max_drop"):
+            body.ground_ahead(distance=1, max_drop=float("inf"))
+        with pytest.raises(ValueError, match="direction"):
+            body.ground_ahead(distance=1, direction=float("nan"))
+        stage.remove(actor)
+        with pytest.raises(PhysicsError, match="removed"):
+            body.ground_ahead(distance=1)
+    finally:
+        close(stage)
+
+
+def test_look_ahead_activity_patrols_from_ledge_to_wall() -> None:
+    """The lesson turns before both obstacles and keeps the enemy on its upper platform."""
+    source = Path(__file__).parents[1] / "docs/activities/look_ahead.py"
+    game = run_path(str(source))
+    stage = cast(Stage, game["stage"])
+    hero = cast(Sprite, game["hero"])
+    enemy = cast(Sprite, game["enemy"])
+    # Keep the hero on the lower floor so the patrol meets the wall itself.
+    hero.position = (175, -112)
+    stage._state = "running"
+    turns: list[tuple[float, float]] = []
+    try:
+        for tick in range(401):
+            heading = enemy.direction
+            advance(stage, tick / stage.tick_rate)
+            if enemy.direction != heading:
+                turns.append((enemy.x, enemy.direction))
+            assert enemy.y == pytest.approx(-16, abs=0.5)
+
+        assert len(turns) == 2
+        ledge_x, after_ledge = turns[0]
+        wall_x, after_wall = turns[1]
+        assert 124 < ledge_x < 134 and after_ledge == 270
+        assert -198 < wall_x < -188 and after_wall == 90
     finally:
         close(stage)
 

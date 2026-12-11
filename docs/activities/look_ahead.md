@@ -3,14 +3,15 @@
 [Home](../index.md) · [More activities](index.md)
 
 Save [this small game](look_ahead.py) and run `python look_ahead.py`.
-Walk with the arrow keys. The blue enemy turns when its next step is blocked.
-The gold line shows where it looks for your orange character.
+Walk with the arrow keys. The blue enemy turns at walls and at the end of its platform.
+The blue tiles make a one-way platform. The gold line shows where the enemy
+looks for your orange character.
 
 ## Can I go there?
 
 ```python
-if enemy.body.can_travel(distance=10):
-    enemy.body.travel_along(speed=80)
+if enemy.body.can_travel(distance=10, direction=90):
+    enemy.body.walk(speed=80)
 ```
 
 The check sweeps the enemy's whole collision shape along its facing direction.
@@ -19,7 +20,25 @@ Give `direction=270` to check left, regardless of facing or current velocity.
 
 Distances are world pixels. Speeds are pixels per second. Directions are clockwise:
 0 up, 90 right, 180 down, 270 left. For a next-tick check, use `distance=speed * dt`.
-This checks straight movement; it does not predict gravity or guarantee ground ahead.
+
+## Will I walk off the platform?
+
+```python
+if enemy.body.ground_ahead(distance=4):
+    print("There's floor ahead!")
+```
+
+This looks down just past the front of the enemy's hitbox. It checks the way
+the enemy is facing. Add `direction=270` to check left without turning, or
+`max_drop=8` to allow a drop of up to eight pixels. The default is four.
+
+`body.grounded` checks the floor under the enemy now. A patrol uses
+`can_travel()` to check for a wall and `ground_ahead()` to check for floor at
+the next step. If either check fails, it tries the other direction. Keep the
+distance short. A long check can reach across a gap.
+
+Solid tiles and platforms count, including one-way platforms from above.
+Sensors and surfaces this body cannot collide with are skipped.
 
 ## What is in the way?
 
@@ -90,6 +109,6 @@ surface from either side. Edge contact allows sliding or moving away. Existing t
 resting contact penetration is tolerated while separating/sliding; a deep starting
 overlap is a zero-distance hit. Exact ties use stage insertion order, then tile order.
 
-For platformer walking, keep vertical velocity instead of replacing it with
-`travel_along()`, which sets both velocity components. Queries require an open
-physics world; saved body handles stop working after removal.
+Use `body.walk(speed=80)` to move right while keeping your jumping and falling
+speed. A negative speed moves left. These queries need an attached body on a
+stage with physics switched on.

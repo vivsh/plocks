@@ -186,6 +186,40 @@ def _body_cast(
     )
 
 
+def _ground_ahead(body: Body, distance: float, max_drop: float, direction: float | None) -> bool:
+    """Probe vertically from the leading edge of the current native collider."""
+    from ._combat import _pair
+    from ._physics import _space
+
+    native = _native(body)
+    distance = _number(distance, "distance", minimum=0)
+    max_drop = _number(max_drop, "max_drop", minimum=0)
+    heading = (
+        body._actor.direction if direction is None else _number(direction, "direction")
+    ) % 360
+    source = next(iter(native.shapes))
+    if heading in (0, 180) or source.sensor:
+        return False
+
+    world = body._world
+    bounds = source.bb
+    x = bounds.right + distance if heading < 180 else bounds.left - distance
+    # Allow resting penetration, and run slightly past the endpoints so that
+    # an exact-height surface (including a zero-thickness tile) can be hit.
+    tolerance = 2 * _space(world).collision_slop
+    epsilon = 1e-8
+    start = _point((x, bounds.bottom + tolerance + epsilon), "probe start")
+    end = _point((x, bounds.bottom - max_drop - epsilon), "probe end")
+    for _, shape, _ in _candidates(world, start, end, ((0, 0),), 0):
+        other = shape.body
+        if other is None or other is native or not _pair(world, native, other):
+            continue
+        hit = shape.segment_query(start, end, 0)
+        if hit.shape is not None and hit.alpha > 0 and hit.normal.y > 0.5:
+            return True
+    return False
+
+
 def _cell(target: TileMap, shape: pymunk.Shape) -> tuple[int, int] | None:
     """Read the owning terrain cell from native local geometry, without an index."""
     import pymunk

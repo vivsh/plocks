@@ -131,6 +131,7 @@ def main() -> None:
     assert_type(hero.bounds.distance_to(person.bounds), float)
     hero.body.travel_along(speed=120, direction=90)
     assert_type(hero.body.can_travel(distance=10, ignore=(person,)), bool)
+    assert_type(hero.body.ground_ahead(distance=4), bool)
     hit = stage.physics.raycast(hero.position, person.position, ignore=(hero,))
     assert_type(hit, CastHit | None)
     if hit is not None:

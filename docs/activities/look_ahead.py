@@ -1,4 +1,4 @@
-"""An enemy patrols between walls and uses a ray to look for the player."""
+"""An enemy patrols a ledge and uses a ray to look for the player."""
 
 from plocks import (
     Canvas,
@@ -14,17 +14,25 @@ from plocks import (
 stage = Stage(width=480, height=360, physics=True, background="midnightblue")
 player = stage.gamepads[0]
 player.map_left_stick(left=Key.LEFT, right=Key.RIGHT)
+tile = 32
+platform_top = -32
+wall_rows = 5
 world = TileMap(
-    ["#.............#"] * 8 + ["###############"],
-    {"#": Image.rectangle(32, 32, color="slategray")},
-    tile_size=(32, 32),
+    ["#.............#"] * wall_rows
+    + ["#===========..#", "#.............#", "#.............#", "###############"],
+    {
+        "#": Image.rectangle(tile, tile, color="slategray"),
+        "=": Image.rectangle(tile, tile, color="steelblue"),
+    },
+    tile_size=(tile, tile),
     solid={"#"},
+    one_way={"="},
     x=-240,
-    y=136,
+    y=platform_top + wall_rows * tile,
 )
 stage.add(world)
-hero = Sprite(Image.rectangle(20, 32, color="orange"), x=-120, y=-104)
-enemy = Sprite(Image.rectangle(20, 32, color="skyblue"), x=40, y=-104)
+hero = Sprite(Image.rectangle(20, 32, color="orange"), x=-120, y=platform_top + 16)
+enemy = Sprite(Image.rectangle(20, 32, color="skyblue"), x=40, y=platform_top + 16)
 for actor in (hero, enemy):
     stage.add(actor)
     actor.body.rotation_locked = True
@@ -32,15 +40,35 @@ hint = Label("Arrows: walk. The blue enemy checks ahead.", position=(0, 150), si
 stage.add(hint)
 
 
+def can_step(distance: float, direction: float) -> bool:
+    body = enemy.body
+    return body.can_travel(distance=distance, direction=direction) and body.ground_ahead(
+        distance=distance, direction=direction
+    )
+
+
+def patrol(dt: float) -> None:
+    body = enemy.body
+    if not body.grounded:
+        return
+
+    speed = 80
+    step = speed * dt + 2
+    heading = enemy.direction
+    # Try the other way at a wall or a drop. Stop if both sides are blocked.
+    if not can_step(step, heading):
+        heading = (heading + 180) % 360
+        if not can_step(step, heading):
+            body.walk(speed=0)
+            return
+        enemy.direction = heading
+    body.walk(speed=speed if heading == 90 else -speed)
+
+
 @stage.on_update
 def update(event: Event[Stage, float]) -> None:
-    hero.body.velocity = (player.left_stick[0] * 120, hero.body.velocity[1])
-    # Check the next step, plus two extra pixels. Keep the original direction
-    # when the way is clear; turn around when a wall or the hero blocks it.
-    if enemy.body.grounded:
-        if not enemy.body.can_travel(distance=80 * event.data + 2):
-            enemy.direction = (enemy.direction + 180) % 360
-        enemy.body.travel_along(speed=80)
+    hero.body.walk(speed=player.left_stick[0] * 120)
+    patrol(event.data)
     # The ray ignores its owner. A hit on the hero means no wall is in the way.
     hit = stage.physics.raycast(enemy.position, hero.position, ignore=(enemy,))
     sees_hero = hit is not None and hit.target is hero and enemy.distance_to(hero) < 180

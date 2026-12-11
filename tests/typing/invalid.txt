@@ -298,6 +298,7 @@ hero.bounds.distance_to((0, 0))  # error
 distance((0, 0), "point")  # error
 hero.body.travel_along(speed="fast")  # error
 hero.body.can_travel(distance=10, direction="left")  # error
+hero.body.ground_ahead(distance=4, max_drop="low")  # error
 hero.body.can_travel(distance=10, ignore=(42,))  # error
 stage.physics.raycast((0, 0), (100, 0), ignore=lambda target: "yes")  # error
 stage.physics.shape_cast(hero.image, start=(0, 0), end=(10, 0))  # error
