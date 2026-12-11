@@ -86,6 +86,15 @@ the mountains scroll automatically. `0.2` moves slowly; `0` keeps that axis fixe
 `(1, 1)` moves with the world. The default `(0, 0)` stays on the screen.
 You can still change `scenery.offset` to add drifting clouds or wind.
 
+Make a background see-through with `opacity` (0 is invisible, 1 is fully visible):
+
+```python
+scenery.opacity = 0.5  # Let the sky or another layer show through.
+```
+
+You can also set `opacity=0.5` when creating a `TiledBackground`. Its picture's
+transparent areas stay transparent, and you can change opacity during the game.
+
 Tile maps can use `parallax=(0.3, 1)` to make distant scenery scroll more slowly.
 Solid tiles use the normal `(1, 1)` so their pictures match their physical ground.
 

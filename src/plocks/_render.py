@@ -206,6 +206,8 @@ def _tiles(stage: Stage, target: pygame.Surface, tiles: TileMap) -> None:
 
 def _background(stage: Stage, target: pygame.Surface, background: TiledBackground) -> None:
     """Repeat into a temporary clip, restoring the render target before overlays."""
+    if background.opacity == 0:
+        return
     area = background.area or stage.bounds
     x, y = stage.to_screen((area.left, area.top), world=False)
     previous = target.get_clip()
@@ -220,8 +222,12 @@ def _background(stage: Stage, target: pygame.Surface, background: TiledBackgroun
     )
     if clip.width == 0 or clip.height == 0:
         return
-    target.set_clip(clip)
     image = background.image
+    pixels = image._pixels
+    if background.opacity < 1:
+        pixels = pixels.copy()
+        pixels.set_alpha(round(background.opacity * 255))
+    target.set_clip(clip)
     dx = background.offset[0] - stage.camera[0] * background.parallax[0]
     dy = background.offset[1] - stage.camera[1] * background.parallax[1]
     phase_x = (x % image.width + dx % image.width) % image.width
@@ -231,6 +237,6 @@ def _background(stage: Stage, target: pygame.Surface, background: TiledBackgroun
     try:
         for top in range(start_y, clip.bottom, image.height):
             for left in range(start_x, clip.right, image.width):
-                target.blit(image._pixels, (left, top))
+                target.blit(pixels, (left, top))
     finally:
         target.set_clip(previous)

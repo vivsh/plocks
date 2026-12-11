@@ -305,3 +305,61 @@ def test_background_parallax_rejects_invalid_factors_before_mutation(
     with pytest.raises(ValueError):
         background.parallax = value
     assert background.parallax == (0.2, 0.4)
+
+
+def test_background_opacity_blends_without_mutating_shared_image() -> None:
+    """A translucent layer composes with the layer behind it and preserves source alpha."""
+    stage = Stage(8, 8, background="blue")
+    stage._target = pygame.display.set_mode((8, 8))
+    source = Image(PillowImage.new("RGBA", (1, 1), (255, 0, 0, 128)))
+    background = TiledBackground(source, opacity=0.5)
+    stage.add(background)
+    frame(stage)
+    pixel = stage._target.get_at((4, 4))
+    assert pixel.r == pytest.approx(64, abs=2)
+    assert pixel.b == pytest.approx(191, abs=2)
+    assert source.to_pillow().getpixel((0, 0)) == (255, 0, 0, 128)
+    background.opacity = 0
+    frame(stage)
+    assert stage._target.get_at((4, 4))[:3] == (0, 0, 255)
+    background.opacity = 1
+    frame(stage)
+    pixel = stage._target.get_at((4, 4))
+    assert pixel.r == pytest.approx(128, abs=2)
+    assert pixel.b == pytest.approx(127, abs=2)
+
+
+@pytest.mark.parametrize("value", [-0.1, 1.1, float("nan"), float("inf"), -float("inf")])
+def test_background_opacity_rejects_invalid_values(value: float) -> None:
+    """Invalid opacity is rejected before changing the existing value."""
+    image = Image.rectangle(2, 2, color="red")
+    with pytest.raises(ValueError):
+        TiledBackground(image, opacity=value)
+    background = TiledBackground(image, opacity=0.6)
+    with pytest.raises(ValueError):
+        background.opacity = value
+    assert background.opacity == 0.6
+
+
+def test_background_opacity_respects_layers_clip_parallax_and_live_changes() -> None:
+    """Layer alpha applies within the clip over lower layers as the camera moves."""
+    stage = Stage(8, 8, background="black")
+    stage._target = pygame.display.set_mode((8, 8))
+    image = PillowImage.new("RGBA", (2, 1))
+    image.putdata([(255, 0, 0, 255), (255, 0, 0, 0)])
+    stage.add(TiledBackground(Image.rectangle(1, 1, color="blue"), layer=-200))
+    upper = TiledBackground(
+        image, area=Bounds(-2, -2, 2, 2), parallax=(1, 0), opacity=0.5, layer=-100
+    )
+    stage.add(upper)
+    frame(stage)
+    assert stage._target.get_at((0, 0))[:3] == (0, 0, 255)
+    assert stage._target.get_at((2, 3)).r == pytest.approx(128, abs=1)
+    assert stage._target.get_at((3, 3))[:3] == (0, 0, 255)
+    stage.camera = (1, 0)
+    frame(stage)
+    assert stage._target.get_at((2, 3))[:3] == (0, 0, 255)
+    upper.opacity = 1
+    frame(stage)
+    assert stage._target.get_at((3, 3))[:3] == (255, 0, 0)
+    assert stage._target.get_clip() == pygame.Rect(0, 0, 8, 8)

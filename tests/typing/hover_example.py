@@ -44,6 +44,8 @@ def main() -> None:
     scenery = TiledBackground("mountains.png", parallax=(0.2, 0))
     assert_type(scenery.parallax, tuple[float, float])
     scenery.parallax = (0.3, 0)
+    assert_type(scenery.opacity, float)
+    scenery.opacity = 0.5
     stage.add(scenery)
     stage.gamepads[0].map_key(Key.F, GamepadButton.B)
     stage.gamepads[0].map_key(Key.H, GamepadButton.Y)

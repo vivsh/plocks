@@ -467,7 +467,7 @@ class TiledBackground:
     Example: TiledBackground("mountains.png", parallax=(0.2, 0)).
     """
 
-    __slots__ = ("_area", "_image", "_layer", "_offset", "_parallax", "_visible")
+    __slots__ = ("_area", "_image", "_layer", "_offset", "_opacity", "_parallax", "_visible")
 
     def __init__(
         self,
@@ -476,6 +476,7 @@ class TiledBackground:
         area: Bounds | None = None,
         offset: Point = (0, 0),
         parallax: Point = (0, 0),
+        opacity: float = 1.0,
         visible: bool = True,
         layer: int = -100,
     ) -> None:
@@ -487,6 +488,7 @@ class TiledBackground:
             offset: Extra pattern movement in (x, y) pixels; y goes up.
             parallax: How much to follow the camera on each axis. 0 stays
                 still on screen; 1 moves with the world. Default: (0, 0).
+            opacity: Visibility from 0 (transparent) to 1 (opaque); default 1.
             visible: Whether to draw the background; default is True.
             layer: Drawing order; smaller numbers are behind. Default: -100.
         """
@@ -494,6 +496,7 @@ class TiledBackground:
         self._area = area
         self._offset = _point(offset, "offset")
         self.parallax = parallax
+        self.opacity = opacity
         self._visible = visible
         self._layer = _integer(layer, "layer")
 
@@ -539,6 +542,18 @@ class TiledBackground:
         if x < 0 or y < 0:
             raise ValueError("Parallax must be nonnegative")
         self._parallax = (x, y)
+
+    @property
+    def opacity(self) -> float:
+        """Layer opacity from 0 to 1, multiplied by the image's own alpha."""
+        return self._opacity
+
+    @opacity.setter
+    def opacity(self, value: float) -> None:
+        value = _number(value, "opacity", minimum=0)
+        if value > 1:
+            raise ValueError("opacity must be at most 1")
+        self._opacity = value
 
     @property
     def visible(self) -> bool:
