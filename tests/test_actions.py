@@ -81,6 +81,22 @@ def test_cancel_propagates_only_to_dependents(stage: Stage) -> None:
     assert independent.done and actor.y == 100
 
 
+@pytest.mark.parametrize("write_x", [True, False])
+def test_coordinate_write_only_cancels_its_own_glide(stage: Stage, write_x: bool) -> None:
+    actor = sprite(stage)
+    horizontal = actor.glide_by(x=60, seconds=1)
+    vertical = actor.glide_by(y=60, seconds=1)
+    ticks(stage, 1)
+    if write_x:
+        actor.x = -12
+    else:
+        actor.y = -12
+    assert horizontal.cancelled == write_x
+    assert vertical.cancelled != write_x
+    ticks(stage, 60)
+    assert actor.position == ((-12, 60) if write_x else (60, -12))
+
+
 def test_callback_return_observes_one_execution(stage: Stage) -> None:
     actor = sprite(stage)
     existing = actor.glide_by(x=30, seconds=0.3)

@@ -162,12 +162,14 @@ def test_interactive_focus_policy_keeps_hide_and_user_pause_independent(
     assert not stage.paused and stage.time > frozen
 
 
+@pytest.mark.parametrize("accelerated", [False, True])
 def test_rejected_second_stage_preserves_original_driver(
     console: tuple[Stage, Mock, asyncio.AbstractEventLoop],
+    accelerated: bool,
 ) -> None:
     """A conflicting run never steals another stage's target or task."""
     stage, _, _ = console
-    stage.run(interactive=True)
+    stage.run(interactive=True, accelerated=accelerated)
     task, target = stage._task, stage._target
     with pytest.raises(StageError, match="display"):
         Stage().run(interactive=True)

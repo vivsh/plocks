@@ -21,6 +21,7 @@ from .motion import (
     _body_direction,
     _body_position,
     _mirrored,
+    _set_position,
     _visual_direction,
 )
 from .physics import Body, BodyType, _body_role
@@ -300,9 +301,8 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
     @x.setter
     def x(self, value: float) -> None:
         value = _number(value, "x")
-        _conflicts(self, True, False)
-        from .motion import _set_position
-
+        if self._stage is not None and self._stage._actions:
+            _conflicts(self, True, False)
         _set_position(self, (value, self.y))
 
     @property
@@ -313,9 +313,8 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
     @y.setter
     def y(self, value: float) -> None:
         value = _number(value, "y")
-        _conflicts(self, False, True)
-        from .motion import _set_position
-
+        if self._stage is not None and self._stage._actions:
+            _conflicts(self, False, True)
         _set_position(self, (self.x, value))
 
     @property
@@ -331,8 +330,6 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
     def position(self, value: Point) -> None:
         point = _point(value)
         _conflicts(self, True, True)
-        from .motion import _set_position
-
         _set_position(self, point)
 
     @property

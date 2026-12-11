@@ -6,7 +6,7 @@ from PIL import Image as PillowImage
 
 from plocks import Effect, Image, Joint, Puppet, RotationStyle, Skeleton, Sprite, Stage
 from plocks._effects import _apply, _settings
-from plocks._render import _assembled, frame
+from plocks._render import _assembled, _blit, _sprite, frame
 from plocks._runtime import close
 from plocks._scripts import _step
 from plocks.effects import _value
@@ -18,6 +18,55 @@ def grid(size: int = 8) -> Image:
         for x in range(size):
             pixels.putpixel((x, y), (x * 20, y * 20, 50, 255))
     return Image(pixels)
+
+
+@pytest.mark.parametrize("alpha_target, background_alpha", [(False, 255), (True, 255), (True, 63)])
+def test_batch_matches_ordered_individual_alpha_blits(
+    alpha_target: bool, background_alpha: int
+) -> None:
+    """Overlap, fractional placement, and a rotated sprite between batches preserve pixels."""
+    stage = Stage(40, 36, background=(17, 65, 43, background_alpha))
+    display = pygame.display.set_mode((40, 36))
+    stage._target = pygame.Surface(display.get_size(), pygame.SRCALPHA) if alpha_target else display
+    expected = stage._target.copy()
+    expected.fill(stage.background)
+    stage.camera = (1.5, -2.25)
+    costume = Image.circle(4, color=(203, 114, 81, 117), anchor=(2.75, 3.25))
+    accent = Image.rectangle(7, 9, color=(67, 141, 215, 211))
+    actors = [Sprite(costume, x=i % 31 - 15.5, y=i % 25 - 12) for i in range(267)]
+    actors.insert(260, Sprite(accent, direction=37))
+    try:
+        for actor in actors:
+            stage.add(actor)
+            _sprite(stage, expected, actor)
+        frame(stage)
+        assert pygame.image.tobytes(stage._target, "RGBA") == pygame.image.tobytes(expected, "RGBA")
+    finally:
+        close(stage)
+
+
+@pytest.mark.parametrize("direction", [30, 90, 270])
+@pytest.mark.parametrize("style", [RotationStyle.ALL_AROUND, RotationStyle.LEFT_RIGHT])
+def test_offscreen_anchor_keeps_visible_sprite_pixels(direction: int, style: RotationStyle) -> None:
+    """An anchor outside the viewport can place a scaled or mirrored costume inside it."""
+    from plocks.motion import _mirrored, _visual_direction
+
+    stage = Stage(width=40, height=40)
+    actor = Sprite(grid().with_anchor(-24, 4), x=-35, direction=direction, scale=1.5)
+    actor.rotation_style = style
+    actual = pygame.Surface((40, 40), pygame.SRCALPHA)
+    expected = actual.copy()
+    _sprite(stage, actual, actor)
+    _blit(
+        expected,
+        actor.image._pixels,
+        actor.image.anchor,
+        stage.to_screen(actor.position),
+        _visual_direction(direction, style),
+        actor.scale,
+        _mirrored(direction, style),
+    )
+    assert pygame.image.tobytes(actual, "RGBA") == pygame.image.tobytes(expected, "RGBA")
 
 
 def paint(effect: Effect, value: float, image: Image | None = None) -> pygame.Surface:

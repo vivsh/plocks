@@ -5,7 +5,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import TYPE_CHECKING
 
-from .geometry import Bounds, Point, _rotate
+from .geometry import Bounds, Point, _Placement, _rotate
 
 if TYPE_CHECKING:
     from .physics import Body
@@ -183,37 +183,39 @@ def _set_scale(actor: Sprite | Puppet, value: float, *, cancel: bool) -> None:
 
 
 def _set_position(actor: Sprite | Puppet, position: Point) -> None:
-    from ._containment import _position
-    from ._physics import _ONE_WAY, _one_way, _space
-    from .geometry import _Placement
-    from .physics import Body, _native
+    if actor._movement_bounds is not None:
+        from ._containment import _position
 
-    position = _position(actor, position)
-    if isinstance(actor._transform, Body):
-        native = _native(actor._transform)
-        space = _space(actor._transform._world)
-        vertical_teleport = abs(native.position.y - position[1]) > 1e-9
-        native.position = position
-        space.reindex_shapes_for_body(native)
-        if vertical_teleport and (
-            _one_way(actor)
-            or any(
-                hit.shape is not None and hit.shape.collision_type == _ONE_WAY
-                for shape in native.shapes
-                for hit in space.shape_query(shape)
-            )
-        ):
-            # Respawning onto a platform must not inherit an earlier rejected pair.
-            # Reinsert these same native shapes; no contact history is retained here.
-            shapes = tuple(native.shapes)
-            space.remove(*shapes)
-            space.add(*shapes)
-        native.activate()
-        from ._containment import _enforce
-
-        _enforce(actor)
-    else:
+        position = _position(actor, position)
+    if isinstance(actor._transform, _Placement):
         actor._transform = _Placement(position, actor.direction, actor.body_type)
+        return
+
+    from ._physics import _ONE_WAY, _one_way, _space
+    from .physics import _native
+
+    native = _native(actor._transform)
+    space = _space(actor._transform._world)
+    vertical_teleport = abs(native.position.y - position[1]) > 1e-9
+    native.position = position
+    space.reindex_shapes_for_body(native)
+    if vertical_teleport and (
+        _one_way(actor)
+        or any(
+            hit.shape is not None and hit.shape.collision_type == _ONE_WAY
+            for shape in native.shapes
+            for hit in space.shape_query(shape)
+        )
+    ):
+        # Respawning onto a platform must not inherit an earlier rejected pair.
+        # Reinsert these same native shapes; no contact history is retained here.
+        shapes = tuple(native.shapes)
+        space.remove(*shapes)
+        space.add(*shapes)
+    native.activate()
+    from ._containment import _enforce
+
+    _enforce(actor)
 
 
 def _set_direction(actor: Sprite | Puppet, direction: float) -> None:

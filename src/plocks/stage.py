@@ -39,6 +39,7 @@ _R = TypeVar("_R", bound=_Result)
 type _Draw = Callable[[Canvas], None]
 if TYPE_CHECKING:
     from ._edges import _EdgeWatch
+    from ._render import _AcceleratedDisplay
     from ._timers import _Timer
     from ._touches import _TouchWatch
     from .queries import CastTarget
@@ -70,6 +71,7 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
     """
 
     __slots__ = (
+        "_accelerated_display",
         "_accumulator",
         "_actions",
         "_alert",
@@ -213,6 +215,7 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
         self._last_wall: float | None = None
         self._voices: list[Voice] = []
         self._target: pygame.Surface | None = None
+        self._accelerated_display: _AcceleratedDisplay | None = None
         self._task: asyncio.Task[None] | None = None
         if not isinstance(physics, bool):
             raise TypeError("physics must be bool")
@@ -1072,8 +1075,12 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
 
             _stop(self)
 
-    def run(self, *, interactive: bool = False) -> None:
+    def run(self, *, interactive: bool = False, accelerated: bool = False) -> None:
         """Open a desktop window once; optionally keep a terminal IPython prompt usable.
+
+        With accelerated=True, use SDL hardware drawing for simple sprite frames when
+        available. Other frames use the software renderer in the same window. Hardware
+        blending can round translucent pixels differently.
 
         With interactive=False (default), return after the window closes and
         resources are released. With interactive=True, return to terminal IPython
@@ -1087,16 +1094,18 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
         reuse, conflicting event loops, or already-active native resources.
 
         """
+        if not isinstance(accelerated, bool):
+            raise TypeError("accelerated must be bool")
         if not isinstance(interactive, bool):
             raise TypeError("interactive must be bool")
         if interactive:
             from ._ipython import _start
 
-            _start(self)
+            _start(self, accelerated=accelerated)
         else:
             from ._runtime import start
 
-            start(self)
+            start(self, accelerated=accelerated)
 
 
 def _attach_actor(stage: Stage, actor: Actor) -> None:

@@ -146,7 +146,11 @@ def test_network_api_is_removed_without_removing_local_control_sources() -> None
 
     stage = Stage(gamepad_count=2)
     try:
-        assert set(inspect.signature(Stage.run).parameters) == {"self", "interactive"}
+        assert set(inspect.signature(Stage.run).parameters) == {
+            "self",
+            "interactive",
+            "accelerated",
+        }
         assert not any(
             hasattr(plocks, name) for name in ("Multiplayer", "RemoteChange", "NetworkError")
         )

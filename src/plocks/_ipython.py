@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from .stage import Stage
 
 
-def _start(stage: Stage) -> None:
+def _start(stage: Stage, *, accelerated: bool = False) -> None:
     """Validate the shell before opening a window, then admit one observed driver task."""
     _check_start(stage)
     try:
@@ -46,7 +46,7 @@ def _start(stage: Stage) -> None:
         raise StageError("Another IPython GUI loop is active; use %gui to disable it first")
     shell.enable_gui("asyncio")
     loop = cast(Callable[[], asyncio.AbstractEventLoop], get_asyncio_loop)()
-    _acquire(stage)
+    _acquire(stage, accelerated=accelerated)
 
     def completed(task: asyncio.Task[None]) -> None:
         error = None if task.cancelled() else task.exception()

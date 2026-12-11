@@ -100,6 +100,11 @@ notebook cells and `--simple-prompt` aren't supported. Keep commands short: a lo
 Python command occupies the same thread as the game. Ordinary game files still use
 `stage.run()` and work as before.
 
+For a game with lots of upright sprites, try `stage.run(accelerated=True)`.
+Plocks can draw them with the GPU. If the computer lacks a supported renderer,
+Plocks draws in software. Frames with a tile map, rotated sprite, speech bubble
+or custom drawing also use software. The option works in terminal IPython too.
+
 ## 📚 Learn step by step
 
 [Start learning here](docs/index.md): setup, the dinosaur course, small activities, artwork and help.

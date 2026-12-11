@@ -13,7 +13,7 @@ import pygame
 
 from . import _gamepads
 from ._cloning import _CloneStart, _start_clone
-from ._render import frame
+from ._render import _open_accelerated, frame
 from ._scripts import _cancel, _deliver, _sample, _step, _trigger
 from .callbacks import ActorUpdateCallback, UpdateCallback
 from .errors import StageError
@@ -37,7 +37,7 @@ def _check_start(stage: Stage) -> None:
         raise StageError("Another Pygame audio session is already active")
 
 
-def _acquire(stage: Stage) -> None:
+def _acquire(stage: Stage, *, accelerated: bool = False) -> None:
     """Acquire the same desktop resources for blocking and interactive execution."""
     _gamepads._check_devices()
     try:
@@ -45,17 +45,23 @@ def _acquire(stage: Stage) -> None:
         with files("plocks").joinpath("assets/icon.png").open("rb") as source:
             pygame.display.set_icon(pygame.image.load(source, "icon.png"))
         pygame.display.set_caption("Plocks")
-        stage._target = pygame.display.set_mode((stage.width, stage.height))
+        if accelerated:
+            stage._accelerated_display = _open_accelerated(stage.width, stage.height)
+        if stage._accelerated_display is None:
+            stage._target = pygame.display.set_mode((stage.width, stage.height))
+        else:
+            stage._target = pygame.display.get_surface()
         pygame.event.clear()
         _gamepads._open_devices(stage)
         stage._state = "running"
     except BaseException:
+        stage._accelerated_display = None
         pygame.display.quit()
         close(stage)
         raise
 
 
-def start(stage: Stage) -> None:
+def start(stage: Stage, *, accelerated: bool = False) -> None:
     """Acquire one desktop display and block until closure, releasing owned resources."""
     _check_start(stage)
     try:
@@ -64,7 +70,7 @@ def start(stage: Stage) -> None:
         pass
     else:
         raise StageError("Desktop run() requires a script outside an existing asyncio loop")
-    _acquire(stage)
+    _acquire(stage, accelerated=accelerated)
     try:
         asyncio.run(drive(stage))
     except BaseException:
@@ -271,9 +277,6 @@ def advance(stage: Stage, now: float) -> None:
         _step(stage)
         if stage.paused:
             break
-        if stage._updates:
-            from .stage import _check_callback_result
-
         for actor, callback in tuple(stage._updates):
             if stage.running and not stage.paused and (actor is None or actor._stage is stage):
                 result = (
@@ -282,6 +285,8 @@ def advance(stage: Stage, now: float) -> None:
                     else cast("ActorUpdateCallback[Actor]", callback)(Event(stage, actor, dt))
                 )
                 if result is not None:
+                    from .stage import _check_callback_result
+
                     _check_callback_result(result, "update")
         if stage.running and not stage.paused:
             impacts: tuple[tuple[Actor, Collision], ...] = ()
@@ -392,6 +397,7 @@ def close(stage: Stage) -> None:
     if stage._target is not None:
         pygame.mixer.quit()
         pygame.font.quit()
+        stage._accelerated_display = None
         pygame.display.quit()
         stage._target = None
     if errors:

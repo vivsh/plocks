@@ -229,7 +229,9 @@ def _live_game(command: Callable[[str], None], child: pexpect.spawn[str]) -> Non
         "def started(event: Event[Stage,None]) -> None:\n"
         "    starts.append(1)"
     )
-    command("stage.run(interactive=True); assert stage.running; driver=stage._task")
+    command(
+        "stage.run(interactive=True, accelerated=True); assert stage.running; driver=stage._task"
+    )
     time.sleep(0.2)
     command("assert starts==[1] and friend.x>-95 and stage.time>0")
     _foundation_tools(command)
