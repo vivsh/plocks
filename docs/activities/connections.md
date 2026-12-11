@@ -2,9 +2,9 @@
 
 [Home](../index.md)
 
-**Goal:** connect a ball to a fixed point with a physical rope.
+**Goal:** connect a parcel to a fixed point with a physical rope.
 
-## 1. Play Swing Lab
+## 1. Play Lighthouse Delivery
 
 ```sh
 plocks examples swing_lab --copy-to my-swing
@@ -19,10 +19,10 @@ Press Space or click Cut rope. Press R to try again.
 In `main.py`, find:
 
 ```python
-rope = stage.physics.rope((0, 100), ball, length=150)
+rope = stage.physics.rope(hook, parcel, length=183)
 ```
 
-The point is the fixed end. `ball` is the moving end. Length is in pixels.
+The point is the fixed end. `parcel` is the moving end. Length is in pixels.
 Try a longer rope. A rope can go slack; it only stops the ends getting too far apart.
 The factory already connects it. Do not call `stage.add(rope)`.
 
@@ -32,16 +32,19 @@ To release it, the game calls:
 rope.disconnect()
 ```
 
-Removing the ball also disconnects its rope. Pausing freezes the physics.
+Removing the parcel also disconnects its rope. Pausing freezes the physics.
 The drawing function uses `canvas.connection(rope)` to show the live link.
 
-## 3. Try a spring
+## 3. Try a different connection
 
-Run `plocks run robot_workshop`. Find the spring in its `main.py`.
-A spring pulls and pushes toward `rest_length`. Try changing `stiffness=60` to 90.
-`damping` helps its bouncing settle down. Keep changes small.
+A spring pulls and pushes toward its resting length. Try replacing the rope
+with a spring.
 
-**Try this:** after `stage.add(ball)` in Swing Lab, add `ball.body.sensor = True`.
-After you cut the rope, the ghost ball passes through the floor! Gravity still works.
+```python
+rope = stage.physics.spring(hook, parcel, rest_length=183, stiffness=65, damping=7)
+```
+
+Update the matching line in `reset()` too. Try changing the stiffness and see
+how springy the parcel feels.
 
 [Next: build moving parts](assemblies.md)

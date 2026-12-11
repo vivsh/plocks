@@ -19,7 +19,7 @@ def exercise_game(root: Path, output: Path, name: str) -> None:
         stages.append(stage)
 
     with patch.object(Stage, "run", capture):
-        runpy.run_path(str(root / "src/plocks/_games" / name / "main.py"), run_name="__main__")
+        runpy.run_path(str(root / "tests/fixtures/lesson_games" / name / "main.py"), run_name="__main__")
     stage = stages[0]
 
     @stage.on_update

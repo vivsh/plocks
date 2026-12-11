@@ -60,7 +60,7 @@ if __name__ == "__main__":
 Open a terminal in `my-game` and run `python main.py`.
 You should see your tiles and your hero at the starting spot.
 This little program draws the world; it does not move the hero yet.
-The original [Asset Workshop](../../src/plocks/_games/asset_workshop) adds movement and jumps.
+The original [Asset Workshop](workshop/main.py) adds movement and jumps.
 
 To change levels without removing your hero or its controls, remove the old
 tile maps, then add the new level's layers:

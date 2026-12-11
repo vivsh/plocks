@@ -7,11 +7,11 @@
 ## 1. Make a playground
 
 ```sh
-plocks examples maze_quest --copy-to menu-game
+plocks examples orchard --copy-to menu-game
 cd menu-game
 ```
 
-Open `main.py`. Find the score label and health bar. Change their colours or positions.
+Open `main.py`. Find the score label and the New orders button. Change their colours or positions.
 
 ## 2. Read the controls
 

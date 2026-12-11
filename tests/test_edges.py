@@ -596,7 +596,7 @@ def test_complete_downloadable_edge_activity(tmp_path: Path) -> None:
 
     root = Path(__file__).parents[1]
     shutil.copy2(root / "docs/activities/edges.py", tmp_path / "edges.py")
-    shutil.copytree(root / "src/plocks/_games/dino_run/assets", tmp_path / "assets")
+    shutil.copytree(root / "docs/dino-run/project/assets", tmp_path / "assets")
     values = runpy.run_path(str(tmp_path / "edges.py"))
     owner = cast(Stage, values["stage"])
     hero = cast(Sprite, values["hero"])

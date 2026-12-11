@@ -44,18 +44,11 @@ Plocks is not on PyPI yet, so this installs directly from GitHub. Its example
 games, pictures and sounds are included. Run them from any folder.
 It already includes the tools it needs; you do not need a separate pygame install.
 
-## 4. Make your own copy
+## 4. Make your first hop
 
-```sh
-plocks examples platformer --copy-to my-game
-cd my-game
-python main.py
-```
+Run `plocks art` to pick a character and a floor tile. Then make them into your
+own little game. The pictures are already installed.
+[Make your first hop](from-scratch.md)
 
-Now you can edit `main.py`. Keep `assets` beside it. Copying needs a new folder;
-it will not overwrite a game you already have.
-
-**Next:** [build Dino Dash](../dino-run/index.md), or
-[start with Scratch ideas](from-scratch.md).
-
-**Stuck?** [Check these quick fixes](../help/index.md).
+**Next:** [build Dino Dash](../dino-run/index.md).
+For setup help, [try these quick fixes](../help/index.md).

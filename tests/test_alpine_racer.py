@@ -15,7 +15,7 @@ from plocks._runtime import advance, close
 from plocks._scripts import _step, _trigger
 
 ROOT = Path(__file__).parents[1]
-GAME = ROOT / "src/plocks/_games/alpine_racer"
+GAME = ROOT / "tests/fixtures/lesson_games/alpine_racer"
 type Rival = tuple[Sprite, float, float, float]
 
 

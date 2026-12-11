@@ -3,7 +3,6 @@
 import json
 import sys
 from dataclasses import dataclass
-from importlib.resources import as_file, files
 
 import pygame
 
@@ -15,11 +14,11 @@ from plocks import (
     Event,
     GamepadButton,
     GamepadPress,
-    Image,
     Key,
     Sprite,
     Stage,
 )
+from plocks.art import characters, tiles
 
 
 @dataclass
@@ -32,11 +31,8 @@ def main() -> None:
     stage = Stage(width=640, height=400, physics=True, background="#22364d")
     stage.gamepads[0].map_key(Key.SPACE, GamepadButton.A)
     stage.physics.gravity = (0, -500)
-    # Asset paths come from the installed package, including in the wheel proof.
-    with as_file(files("plocks").joinpath("_games/platformer/assets/hero.png")) as image:
-        source = Sprite(image, x=-230, y=50, state=Health)
-    with as_file(files("plocks").joinpath("_games/platformer/assets/platform.png")) as image:
-        ground = Image(image).resized(width=620, height=12)
+    source = Sprite(characters.fox(), x=-230, y=50, state=Health)
+    ground = tiles.platform().resized(width=620, height=12)
     floor = Sprite(ground, y=-130, body_type=BodyType.STATIC)
     stage.add(source)
     stage.add(floor)

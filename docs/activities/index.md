@@ -33,10 +33,10 @@ For the code activities, use the [Dino Dash download](../dino-run/assets.md).
 | Make a choice in a script | [Try the scripts lab](../dino-run/06-more-plocks.md#make-your-character-choose) |
 | Draw an image or animate frames | [Pixelorama activity](../art/pixelorama.md) |
 | Paint a level from tiles | [Tiled activity](../art/tiled.md) |
-| Scroll a big world with layers | [Scrolling World](../../src/plocks/_games/scrolling_world/README.md) |
+| Scroll a big world | [Sky Steps](../../examples/platformer.py) |
 | Add a sound or a score | [Finish Dino Dash](../dino-run/05-finish-game.md) |
-| Draw a swipe trail | [Fruit Slice's drawing function](../../src/plocks/_games/fruit_ninja/main.py) |
-| Draw circles or boxes | [Jungle Run's drawing function](../../src/plocks/_games/jungle_run/main.py) |
+| Draw a grid | [Tile Studio](../../examples/mural.py) |
+| Draw a rope and pivot | [Lighthouse Delivery](../../examples/swing_lab.py) |
 
 **Small challenge:** pick one idea and add it to a game you already like.
 If a name is new, hover over it in your Python editor for a hint.

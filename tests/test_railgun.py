@@ -21,7 +21,7 @@ def tick(stage: Stage, count: int = 1) -> None:
 
 @pytest.fixture
 def game() -> Iterator[Stage]:
-    values = runpy.run_path(str(Path(__file__).parents[1] / "src/plocks/_games/railgun/main.py"))
+    values = runpy.run_path(str(Path(__file__).parents[1] / "tests/fixtures/lesson_games/railgun/main.py"))
     stage = cast(Stage, values["stage"])
     stage._state = "running"
     stage._last_wall = 0

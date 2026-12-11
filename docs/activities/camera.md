@@ -14,20 +14,19 @@ on gravity and physical collisions. Camera following works with either.
 ## 1. Copy a game
 
 ```sh
-plocks examples maze_quest --copy-to camera-game
+plocks examples platformer --copy-to camera-game
 cd camera-game
 ```
 
 ## 2. Find the follow line
 
-Open `main.py`. This line follows the hero and keeps the view inside the maze:
+Open `main.py`. This line follows the fox and keeps the view inside the level.
 
 ```python
-stage.follow(hero, bounds=world.bounds, smoothing=0.12)
+stage.follow(hero, offset=(-100, 0), bounds=Bounds(-360, -220, 824, 220))
 ```
 
-Change `0.12` to `0.3` for a gentler camera. Use `0` for immediate following.
-Run `python main.py`, then click a distant floor tile.
+Add `smoothing=0.3` for a gentler camera. Run `python main.py` and use the arrows.
 
 ## 3. Take control
 
@@ -40,21 +39,11 @@ stage.camera = (0, 0)
 Setting the camera yourself stops following. `stage.stop_following()` instead
 leaves the view exactly where it is. Pausing freezes automatic following too.
 
-**Notice:** Canvas text, labels and buttons stay on the screen while the maze moves.
-
-## Try other views
-
-- **Beat Blocks:** the cube runs through fixed spikes; `offset=(120, 0)` leaves
-  space ahead. One-window-high bounds keep the camera level during jumps.
-- **Dino Dash:** floor sections are added ahead and removed behind. Existing
-  sections stay at their world positions.
-- **Fruit Slice:** the camera stays at `(0, 0)` so mouse swipes line up with fruit.
-- **Temple Trail and Snake Run:** perspective code shrinks faraway pictures to
-  look 3D. Their 2D camera stays fixed.
+**Notice:** Canvas text, labels and buttons stay on the screen while the level scrolls.
 
 ## Make a longer world
 
-In Scrolling World, we add three ground rows to a short section, then use it twice:
+Add three ground rows to a short section, then join it to another copy.
 
 ```python
 section = section.extend(["G" * 35, "D" * 35, "S" * 35])

@@ -90,7 +90,7 @@ def test_computer_opponent_uses_the_human_movement_and_attack_path() -> None:
 
     from plocks import Sprite
 
-    image = Path(__file__).parents[1] / "src/plocks/_games/platformer/assets/hero.png"
+    image = Path(__file__).parents[1] / "tests/fixtures/lesson_games/platformer/assets/hero.png"
     stage = Stage(gamepad_count=2)
     human, opponent = Sprite(image), Sprite(image, x=100)
     stage.add(human)

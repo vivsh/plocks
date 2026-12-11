@@ -29,7 +29,7 @@ def world() -> Iterator[tuple[Stage, Sprite, Sprite]]:
     stage.gamepads[0].map_key(Key.UP, GamepadButton.UP)
     stage.gamepads[0].map_key(Key.Z, GamepadButton.R)
     # Existing ready-made pixels keep the integration path independent of artwork generation.
-    image = Path(__file__).parents[1] / "src/plocks/_games/platformer/assets/hero.png"
+    image = Path(__file__).parents[1] / "tests/fixtures/lesson_games/platformer/assets/hero.png"
     first, second = Sprite(image), Sprite(image, x=100)
     stage.add(first)
     stage.add(second)

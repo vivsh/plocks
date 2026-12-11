@@ -15,7 +15,7 @@ from plocks._runtime import advance, close
 @pytest.fixture
 def game() -> Iterator[Stage]:
     values = runpy.run_path(
-        str(Path(__file__).parents[1] / "src/plocks/_games/clone_blaster/main.py")
+        str(Path(__file__).parents[1] / "tests/fixtures/lesson_games/clone_blaster/main.py")
     )
     stage = cast(Stage, values["stage"])
     stage._state = "running"

@@ -23,12 +23,12 @@ from plocks._runtime import advance, close
 from plocks._scripts import _step, _trigger
 from plocks._ui_layout import _control_rect
 
-ROOT = Path(__file__).parents[1] / "src/plocks/_games"
+ROOT = Path(__file__).parents[1]
 
 
 def test_maze_panels_resume_and_completion_alert_keeps_world_independent() -> None:
     """A real pause button resumes patrol; collecting coins opens a themed success modal."""
-    values = runpy.run_path(str(ROOT / "maze_quest/main.py"))
+    values = runpy.run_path(str(ROOT / "tests/fixtures/lesson_games/maze_quest/main.py"))
     stage = cast(Stage, values["stage"])
     menu, hud = cast(Panel, values["menu"]), cast(Panel, values["hud"])
     resume = cast(Button, values["resume"])
@@ -80,9 +80,9 @@ def test_maze_panels_resume_and_completion_alert_keeps_world_independent() -> No
 
 def test_readme_dashboard_clicks_fill_bar_and_acknowledge_alert(tmp_path: Path) -> None:
     """The exact asset-free README program runs and responds through the real UI dispatcher."""
-    readme = (ROOT.parents[2] / "README.md").read_text()
+    readme = (ROOT / "README.md").read_text()
     snippet = (
-        readme.split("## 🎛️ Give your game a dashboard", 1)[1]
+        readme.split("### Add a score and a button", 1)[1]
         .split("```python", 1)[1]
         .split("```", 1)[0]
     )

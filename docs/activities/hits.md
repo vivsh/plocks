@@ -2,14 +2,12 @@
 
 [Home](../index.md) · [More activities](index.md)
 
-Try **Railgun Range**:
+Try **Meteor Mail**. Move with the arrows and hold **X** to clear rocks.
 
 ```sh
-plocks run railgun
+plocks run clone_blaster
 ```
 
-Walk with the arrows, jump with Space, fire with X and reset with R.
-Blast the top bricks, then zap the robots behind them!
 
 ## Did my body hit something?
 
@@ -38,6 +36,10 @@ physics controls how their bodies move.
 A hit happens when contact begins. Standing on a floor doesn't keep calling it.
 Step away and return to get another hit. Adjacent tiles in one map count as one
 contact episode; `cell` names one contacted tile.
+
+Use `@hero.on_collision(groups="enemy")` when a function should run only for
+enemies. Give enemy sprites `collision_group="enemy"` when you create them.
+Use `collides_with` on a sprite to control which bodies it can collide with.
 
 Custom collision shapes, rotation and collision filters affect physical hits.
 A sensor can report contact without pushing or blocking. Puppets work too.
@@ -69,9 +71,9 @@ padding counts in these rectangles. Physical collision filters don't change them
 
 ## How does the railgun glow?
 
-Open the example's [fire function](../../src/plocks/_games/railgun/main.py).
-A `raycast()` finds the first target immediately. The firing function applies damage
-and draws three thin image sprites: blue glow, pale blue light and a white core.
+A `raycast()` finds the first target immediately. Use its contact point as the
+end of a temporary beam. Three overlapping thin sprites can make a blue glow,
+pale blue light, and a white core.
 
 ```python
 beam = Sprite(beam_image, body_type=BodyType.NONE)
@@ -79,14 +81,7 @@ stage.add(beam)
 beam.remove_after(seconds=0.12)
 ```
 
-The beam's lifetime uses game time, so pause freezes the flash. It has no body and
-doesn't block future rays. The railgun works in either facing direction. Copy the
-game to edit it:
-
-```sh
-plocks examples railgun --copy-to my-railgun
-python my-railgun/main.py
-```
+The beam uses game time, so pausing also pauses the flash. Future rays pass through it.
 
 A ray is a query: your firing function applies damage from its result. It doesn't
 call `on_collision` automatically. A flying bullet uses `Sprite(image, projectile=True)`

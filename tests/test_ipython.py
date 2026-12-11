@@ -81,7 +81,7 @@ def test_external_cancellation_retires_actions_actors_and_audio(
 ) -> None:
     """Canceling the outer driver freezes/retire scripts and invalidates every voice."""
     stage, shell, loop = console
-    hero = Sprite(Path(__file__).parents[1] / "src/plocks/_games/platformer/assets/hero.png")
+    hero = Sprite(Path(__file__).parents[1] / "tests/fixtures/lesson_games/platformer/assets/hero.png")
     stage.add(hero)
     stage.run(interactive=True)
     action = hero.glide_by(x=100, seconds=5)
@@ -379,7 +379,7 @@ def test_external_cancellation_before_first_turn_still_closes_stage(
 ) -> None:
     """Completion owns the cleanup fallback when cancellation skips the entire coroutine body."""
     stage, shell, loop = console
-    hero = Sprite(Path(__file__).parents[1] / "src/plocks/_games/platformer/assets/hero.png")
+    hero = Sprite(Path(__file__).parents[1] / "tests/fixtures/lesson_games/platformer/assets/hero.png")
     stage.add(hero)
     stage.run(interactive=True)
     action = hero.glide_by(x=100, seconds=1)

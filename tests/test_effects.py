@@ -326,7 +326,7 @@ def test_complete_download_activity(tmp_path: Path) -> None:
     root = Path(__file__).parents[1]
     source = root / "docs/activities/effects.py"
     shutil.copy2(source, tmp_path / "effects.py")
-    shutil.copytree(root / "src/plocks/_games/dino_run/assets", tmp_path / "assets")
+    shutil.copytree(root / "docs/dino-run/project/assets", tmp_path / "assets")
     values = runpy.run_path(str(tmp_path / "effects.py"))
     stage = cast(Stage, values["stage"])
     hero, bird = cast(Sprite, values["hero"]), cast(Sprite, values["bird"])

@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import json
 import runpy
-from importlib.resources import as_file, files
 from itertools import pairwise
 from pathlib import Path
 from statistics import mean
@@ -21,8 +20,8 @@ from plocks._ui_layout import _control_rect
 
 def exercise(name: str, output: Path) -> dict[str, object]:
     """Drive real input through one static-artwork example and save its rendered view."""
-    with as_file(files("plocks").joinpath("_games", name, "main.py")) as entry:
-        namespace = cast(dict[str, object], runpy.run_path(str(entry)))
+    entry = Path(__file__).parent / "fixtures/lesson_games" / name / "main.py"
+    namespace = cast(dict[str, object], runpy.run_path(str(entry)))
     stage = namespace["stage"]
     assert isinstance(stage, Stage)
     sent: set[str] = set()

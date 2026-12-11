@@ -19,18 +19,15 @@ def command(monkeypatch: pytest.MonkeyPatch, *arguments: str) -> int:
 def test_installed_catalog_and_copy_are_available_from_any_cwd(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Listing and copying include each real game's assets and skip removed games."""
+    """Listing and copying include each standalone source file and skip removed games."""
     monkeypatch.chdir(tmp_path)
     assert command(monkeypatch, "examples") == 0
     listed = capsys.readouterr().out.splitlines()
-    assert listed == list(_names()) and len(listed) == 16
+    assert listed == list(_names()) and len(listed) == 10
     assert "dojo_duel" not in listed and "sunset_sprint" not in listed
     assert command(monkeypatch, "examples", "platformer", "--copy-to", "my-game") == 0
-    assert (tmp_path / "my-game/main.py").read_bytes() == _example("platformer").joinpath(
-        "main.py"
-    ).read_bytes()
-    assert (tmp_path / "my-game/assets/hero.png").is_file()
-    assert not list((tmp_path / "my-game").rglob("__pycache__"))
+    assert (tmp_path / "my-game/main.py").read_bytes() == _example("platformer").read_bytes()
+    assert {path.name for path in (tmp_path / "my-game").iterdir()} == {"main.py"}
 
 
 @pytest.mark.parametrize("spelling", ["platformer", "examples/platformer"])
@@ -41,12 +38,12 @@ def test_bundled_run_keeps_resources_alive_during_child_execution(
     monkeypatch.chdir(tmp_path)
     roots: list[Path] = []
 
-    def run(project: Path) -> int:
-        assert (project / "main.py").is_file() and (project / "assets/hero.png").is_file()
+    def run(project: Path, entry: Path) -> int:
+        assert entry.name == "platformer.py" and (project / entry).is_file()
         roots.append(project)
         return 7
 
-    monkeypatch.setattr(cli, "_run", run)
+    monkeypatch.setattr(cli, "_run_entry", run)
     assert command(monkeypatch, "run", spelling) == 7 and roots
 
 
@@ -82,7 +79,7 @@ def test_failed_copy_removes_only_its_own_destination(tmp_path: Path) -> None:
     marker = tmp_path / "keep.txt"
     marker.write_text("keep")
     with (
-        patch("plocks._examples.shutil.copytree", side_effect=OSError("copy failed")),
+        patch("plocks._examples.shutil.copyfile", side_effect=OSError("copy failed")),
         pytest.raises(OSError, match="copy failed"),
     ):
         _copy("platformer", tmp_path / "new")
@@ -95,18 +92,17 @@ def test_zipped_resources_are_extracted_and_released_after_run(
     """A zip-backed resource stays alive for the child and is cleaned up after it returns."""
     archive = tmp_path / "games.zip"
     with zipfile.ZipFile(archive, "w") as output:
-        output.writestr("demo/main.py", "pass")
-        output.writestr("demo/assets/image.txt", "asset")
+        output.writestr("demo.py", "print(42)")
     seen: list[Path] = []
     monkeypatch.chdir(tmp_path)
 
-    def run(project: Path) -> int:
-        assert (project / "assets/image.txt").read_text() == "asset"
-        seen.append(project)
+    def run(project: Path, entry: Path) -> int:
+        assert (project / entry).read_text() == "print(42)"
+        seen.append(project / entry)
         return 0
 
     with zipfile.ZipFile(archive) as source:
-        monkeypatch.setattr(cli, "_example", lambda name: zipfile.Path(source, "demo/"))
-        monkeypatch.setattr(cli, "_run", run)
+        monkeypatch.setattr(cli, "_example", lambda name: zipfile.Path(source, "demo.py"))
+        monkeypatch.setattr(cli, "_run_entry", run)
         assert command(monkeypatch, "run", "demo") == 0
     assert seen and not seen[0].exists()

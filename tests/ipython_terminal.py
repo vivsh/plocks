@@ -10,7 +10,6 @@ import sys
 import time
 from collections.abc import Callable
 from importlib.metadata import version
-from importlib.resources import files
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
@@ -28,8 +27,10 @@ def exercise(
     root.mkdir(parents=True, exist_ok=True)
     (root / "assets").mkdir(exist_ok=True)
     (root / "assets/hero.png").write_bytes(
-        files("plocks").joinpath("_games/platformer/assets/hero.png").read_bytes()
+        (Path(__file__).parent / "fixtures/lesson_games/platformer/assets/hero.png").read_bytes()
     )
+    tone = Path(__file__).parents[1] / "docs/dino-run/project/assets/pop.ogg"
+    (root / "assets/pop.ogg").write_bytes(tone.read_bytes())
     environment = {
         **os.environ,
         "IPYTHONDIR": str(root / "profile"),
@@ -216,7 +217,7 @@ def _live_game(command: Callable[[str], None], child: pexpect.spawn[str]) -> Non
     """Drive independent actors, key scripts, audio, live edits and normal/error shutdown."""
     command(
         "stage=Stage(background='midnightblue'); "
-        "hero=Sprite(files('plocks').joinpath('_games/platformer/assets/hero.png')); "
+        "from plocks.art import characters; hero=Sprite(characters.fox()); "
         "friend=Puppet.stick_figure(); friend.position=(-100,30); "
         "stage.add(hero); stage.add(friend); main_thread=threading.get_ident(); starts=[]"
     )
@@ -266,7 +267,7 @@ def _live_game(command: Callable[[str], None], child: pexpect.spawn[str]) -> Non
     time.sleep(0.1)
     command(
         "assert stage.time>frozen; voice=stage.play("
-        "Sound(files('plocks').joinpath('_games/dino_run/assets/pop.ogg')),loop=True)"
+        "Sound('assets/pop.ogg'),loop=True)"
     )
     # Ctrl-C cancels the partially edited command, while the game keeps its own driver.
     child.send("hero.x = 999")

@@ -64,12 +64,7 @@ Pixelorama exports with timing still use `PixeloramaSheet`.
 ## 3. Pick pictures by name
 
 `ImageMap` uses a JSON file to find pictures with different sizes. Try our tiny
-ready-made map first:
-
-```sh
-plocks examples asset_workshop --copy-to picture-game
-cd picture-game
-```
+ready-made map first. Make a copy of the [Asset Workshop lesson folder](workshop/).
 
 Replace `main.py` with:
 

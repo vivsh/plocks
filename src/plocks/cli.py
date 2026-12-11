@@ -1,4 +1,4 @@
-"""Run a desktop game from its project folder."""
+"""Run Plocks games and explore the built-in art library."""
 
 from __future__ import annotations
 
@@ -56,7 +56,10 @@ def _run(project: Path) -> int:
     root = project.resolve()
     if not root.is_dir():
         raise ValueError(f"Not a project directory: {root}")
-    entry = _entry(root)
+    return _run_entry(root, _entry(root))
+
+
+def _run_entry(root: Path, entry: Path) -> int:
     code = (
         f"import sys,runpy; sys.path.insert(0,{str(entry.parent)!r}); "
         f"runpy.run_path({str(entry)!r},run_name='__main__')"
@@ -73,8 +76,14 @@ def main() -> int:
     examples = commands.add_parser("examples", help="List or copy bundled examples")
     examples.add_argument("name", nargs="?")
     examples.add_argument("--copy-to", type=Path, metavar="FOLDER")
+    commands.add_parser("art", help="Browse the offline art library")
     args = parser.parse_args()
     try:
+        if args.command == "art":
+            from ._art_gallery import _gallery
+
+            _gallery()
+            return 0
         if args.command == "examples":
             if (args.name is None) != (args.copy_to is None):
                 parser.error("Use 'plocks examples NAME --copy-to FOLDER' to copy an example")
@@ -93,8 +102,8 @@ def main() -> int:
             name = parts[1]
         else:
             return _run(project)
-        with as_file(_example(name)) as root:
-            return _run(root)
+        with as_file(_example(name)) as entry:
+            return _run_entry(entry.parent, Path(entry.name))
     except KeyboardInterrupt:
         return 130
     except (ValueError, OSError, subprocess.SubprocessError) as error:

@@ -55,14 +55,14 @@ A moving platform, drag or another push can change the actual rise.
 For a physical jumper, use pushes instead of glides. Glides are for a path you
 choose yourself, like the hop in [movement scripts](movement.md).
 
-**Next challenge:** play [Sky Steps](../../src/plocks/_games/platformer/README.md).
+**Next challenge:** play [Sky Steps](../../examples/platformer.py).
 Find `hero.body.rotation_locked = True`: it keeps the hero upright.
-The moving lift uses `BodyType.KINEMATIC`; the ground stays still.
+Its grass and dirt are solid tiles.
 
 
 ## Jump through a platform
 
-In Sky Steps, the lift has `one_way=True`. You can jump through it from below and
+Add `one_way=True` to a horizontal static or kinematic platform. You can jump through it from below and
 land on top. Every player can use it independently.
 
 For a new platform in that game:

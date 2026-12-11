@@ -54,6 +54,14 @@ TUTORIALS = (
 ROOT = Path(__file__).parents[1]
 
 
+def game_directory(name: str) -> Path:
+    if name == "dino_run":
+        return ROOT / "docs/dino-run/project"
+    if name == "asset_workshop":
+        return ROOT / "docs/art/workshop"
+    return ROOT / "tests/fixtures/lesson_games" / name
+
+
 @pytest.fixture
 def load_game(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[str], Stage]]:
     """Load the examples from an unrelated cwd without any launcher assistance."""
@@ -65,7 +73,7 @@ def load_game(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Calla
             stages.append(stage)
 
         with patch.object(Stage, "run", capture):
-            runpy.run_path(str(ROOT / "src/plocks/_games" / name / "main.py"), run_name="__main__")
+            runpy.run_path(str(game_directory(name) / "main.py"), run_name="__main__")
         stage = stages[-1]
         stage._state = "running"
         for handler in tuple(stage._starts):
@@ -133,11 +141,11 @@ def test_collection_is_focused_games_and_workshop_without_artwork_code() -> None
     """The teaching surface uses ready-made art or ordinary Image shapes, never imaging backends."""
     assert {
         p.name
-        for p in (ROOT / "src/plocks/_games").iterdir()
+        for p in (ROOT / "tests/fixtures/lesson_games").iterdir()
         if p.is_dir() and p.name != "__pycache__"
-    } == set(TUTORIALS)
+    } == set(TUTORIALS) - {"dino_run", "asset_workshop"}
     for name in TUTORIALS:
-        folder = ROOT / "src/plocks/_games" / name
+        folder = game_directory(name)
         tree = ast.parse((folder / "main.py").read_text())
         for node in ast.walk(tree):
             assert not isinstance(node, ast.Nonlocal)
@@ -355,7 +363,7 @@ def test_later_asset_loads_survive_a_changed_cwd(
     def capture(stage: Stage) -> None:
         stages.append(stage)
 
-    monkeypatch.chdir(ROOT / "src/plocks/_games" / name)
+    monkeypatch.chdir(game_directory(name))
     with patch.object(Stage, "run", capture):
         runpy.run_path("main.py", run_name="__main__")
     monkeypatch.chdir(tmp_path)
@@ -489,7 +497,7 @@ def test_importing_example_prepares_game_without_starting(
     name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Module-level setup registers handlers; only the __main__ guard opens the game."""
-    filename = ROOT / "src/plocks/_games" / name / "main.py"
+    filename = game_directory(name) / "main.py"
     monkeypatch.chdir(tmp_path)
     with patch.object(Stage, "run") as start:
         namespace = runpy.run_path(str(filename), run_name="imported_example")

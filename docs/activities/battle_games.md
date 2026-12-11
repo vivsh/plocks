@@ -52,9 +52,9 @@ stage.add(hero)
 stage.add(bullet)
 ```
 
-Put enemy bodies in group `"enemy"`. Tiles use `"terrain"` already. Both bodies
-must allow each other's group. The default accepts every group; an empty set
-accepts none. Copies inherit these settings.
+Give enemy sprites `collision_group="enemy"`. Tiles already belong to `"terrain"`.
+`collides_with` picks which groups a body can hit. Both bodies must allow the pair.
+Copies inherit these settings.
 
 Filters affect physics, body casts and bullet hits. Picture-overlap tests such as
 `touching()` and `on_touch()` keep their usual rules.
@@ -71,9 +71,11 @@ def hit(event: Event[Sprite, Collision]) -> None:
     event.target.remove()
 ```
 
+The decorator’s `groups` picks which hits call this function. For example,
+`groups="enemy"` calls it only on enemy hits.
+
 Import `Event`, `Sprite` and `Collision` from `plocks`. Hit data also has `point`,
-`normal` and tile `cell`. Normal `on_touch` watches picture overlap;
-use [on_collision](hits.md) for physical contacts, including projectile impacts. Use `groups="enemy"` for a handler that only reacts to enemies. Omit `groups` to receive every allowed contact.
+`normal` and tile `cell`. See [collision events](hits.md).
 
 Our bullet already has a circle centered on its anchor. After adding it, you can make it spin.
 

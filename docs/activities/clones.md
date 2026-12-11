@@ -13,21 +13,19 @@ plocks examples platformer --copy-to clone-game
 cd clone-game
 ```
 
-Keep `assets`, replace `main.py` with the code below, then run `python main.py`.
+Replace `main.py` with the code below and run `python main.py`.
 
 ## 2. Launch a copy
 
 ```python
-from pathlib import Path
-
 from plocks import Event, GamepadButton, Sprite, Stage, GamepadPress
 
-assets = Path(__file__).resolve().parent / "assets"
+from plocks.art import characters
 stage = Stage(physics=True, background="midnightblue")
 stage.physics.gravity = (0, 0)
 
 # Keep our hidden original outside the play area. Copies use its picture and controls.
-original = Sprite(assets / "hero.png", x=-1000)
+original = Sprite(characters.fox(), x=-1000)
 original.visible = False
 stage.add(original)
 

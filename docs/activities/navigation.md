@@ -4,7 +4,7 @@
 
 **Goal:** let a character find and follow a route.
 
-## 1. Try Maze Quest
+## 1. Try Moss Maze
 
 ```sh
 plocks examples maze_quest --copy-to route-game
@@ -16,17 +16,17 @@ Click a floor tile. Your hero walks around walls. Clicking a wall shows a messag
 
 ## 2. Read the route function
 
-In `main.py`, find `choose_route`. Its important lines are:
+In `main.py`, find `travel`. Its important lines are:
 
 ```python
-route = world.find_path(start=hero.position, goal=goal, actor=hero)
-if route is None:
-    hero.say("That way is blocked.", seconds=1)
+route = world.find_path(start=hero.position, goal=goal)
+if route:
+    hero.follow_path(route, speed=175)
 else:
-    hero.follow_path(route, speed=180)
+    hero.say("Try a path tile.", seconds=0.8)
 ```
 
-`actor=hero` checks that the hero fits. The route is a tuple of world positions.
+To check that the hero fits, add `actor=hero`. The route is a tuple of world positions.
 `None` means there is no route. Both solid and one-way tiles count as walls here.
 This is for walking through top-down maps; it does not plan platform jumps.
 
@@ -41,4 +41,4 @@ Ask for a new route when the destination changes, rather than in every update.
 
 **Stuck?** A large character may not fit a narrow passage. Try a smaller image.
 
-[Next: collect a coin](touch.md)
+[Next: collect a lantern](touch.md)

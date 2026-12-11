@@ -21,14 +21,15 @@ dev = ["pytest>=8,<10", "mypy>=1.15,<3", "pyright>=1.1.400,<2", "ruff>=0.11,<1",
 plocks = "plocks.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/plocks"]
+only-include = ["src/plocks", "examples"]
+sources = { "src" = "", "examples" = "plocks/_example_sources" }
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
 explicit_package_bases = true
 mypy_path = "$MYPY_CONFIG_FILE_DIR/src"
-files = ["src", "tests"]
+files = ["src", "tests", "examples", "docs/dino-run/project", "docs/art/workshop"]
 exclude = "(^|/)(dist|build|output)/"
 
 [tool.pytest.ini_options]
@@ -48,5 +49,5 @@ reportPrivateUsage = false
 # Exported internal helpers are used across modules, and runtime validation serves untyped callers.
 reportUnusedFunction = false
 reportUnnecessaryIsInstance = false
-include = ["src/plocks", "tests/typing/hover_example.py"]
+include = ["src/plocks", "examples", "tests/typing/hover_example.py"]
 exclude = ["**/dist", "**/build", "**/output", "**/__pycache__"]
