@@ -208,7 +208,7 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         Physics configuration is copied into a new body with zero initial velocity.
         Clone-start handlers run later, allowing position changes before they start.
 
-        Raises StageError when detached, closed, or the 300-clone limit is reached.
+        Raises StageError when detached, closed, or the stage's clone limit is reached.
         Custom actor subclasses must implement their own factory. State-copy failures
         retain their original exception. Removing a clone retires its registrations.
         """

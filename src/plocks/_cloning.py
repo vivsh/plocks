@@ -35,8 +35,9 @@ def _stage_for_clone(source: Actor) -> Stage:
 
 def _check_quota(stage: Stage) -> None:
     """Enforce the same derived quota for new clones and explicit re-additions."""
-    if sum(isinstance(obj, (Sprite, Puppet)) and obj.is_clone for obj in stage._members) >= 300:
-        raise StageError("Cannot add clone: the stage already has 300 clones")
+    limit = stage.max_clones
+    if limit is not None and stage.clone_count >= limit:
+        raise StageError(f"Cannot add clone: stage limit of {limit} reached")
 
 
 def _copy_actor(source: Actor) -> Actor:

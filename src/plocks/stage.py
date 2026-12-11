@@ -63,6 +63,7 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
         bubble_text_size: Speech and thought text size in pixels.
         ui_theme: Colors and styles for UI controls; omit for the default.
         physics: Turn on gravity and physical bodies when True.
+        max_clones: Maximum attached clones across all actors; default 1000, or None for unlimited.
         gamepad_count: Number of player controller slots; default 4.
         gamepad_layout: Controller button naming style.
         state: A dataclass type for your game's state, if needed.
@@ -91,6 +92,7 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
         "_hit_contacts",
         "_hit_handlers",
         "_last_wall",
+        "_max_clones",
         "_members",
         "_message_handlers",
         "_messages",
@@ -125,6 +127,7 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
         bubble_text_size: int = 24,
         ui_theme: UITheme | None = None,
         physics: bool = False,
+        max_clones: int | None = 1000,
         gamepad_count: int = 4,
         gamepad_layout: GamepadLayout = GamepadLayout.XBOX,
         state: None = None,
@@ -140,6 +143,7 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
         bubble_text_size: int = 24,
         ui_theme: UITheme | None = None,
         physics: bool = False,
+        max_clones: int | None = 1000,
         gamepad_count: int = 4,
         gamepad_layout: GamepadLayout = GamepadLayout.XBOX,
         state: type[_State_co],
@@ -154,6 +158,7 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
         bubble_text_size: int = 24,
         ui_theme: UITheme | None = None,
         physics: bool = False,
+        max_clones: int | None = 1000,
         gamepad_count: int = 4,
         gamepad_layout: GamepadLayout = GamepadLayout.XBOX,
         state: type[object] | None = None,
@@ -169,6 +174,9 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
         self._camera: Point = (0, 0)
         self._camera_follow: _CameraFollow | None = None
         self._volume = 1.0
+        self._max_clones = (
+            None if max_clones is None else _integer(max_clones, "max_clones", minimum=0)
+        )
         self._members: list[_StageObject] = []
         self._updates: list[tuple[Actor | None, UpdateCallback | ActorUpdateCallback[Actor]]] = []
         self._gamepad_handlers: dict[tuple[Gamepad, GamepadButton], list[_InputBinding]] = {}
@@ -400,6 +408,11 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
         for voice in self._voices:
             if not voice.finished and voice._channel is not None:
                 voice._channel.set_volume(self._volume)
+
+    @property
+    def max_clones(self) -> int | None:
+        """Maximum simultaneous clones on this stage. None allows any count."""
+        return self._max_clones
 
     @property
     def clone_count(self) -> int:

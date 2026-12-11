@@ -83,7 +83,17 @@ For a list named `items`, give a clone its own list with
 
 Use `event.target` in inherited functions. Writing `original.x` still changes the
 original. Remove unwanted copies with `copy.remove()`; that also clears their
-inherited controls and running actions. A stage allows up to 300 attached clones.
+inherited controls and running actions.
+
+A stage has room for 1,000 clones at once by default. All sprites and puppets
+share those spots. Removing a clone frees its spot immediately.
+
+```python
+stage = Stage(max_clones=50)  # Allow 50 clones in this game.
+```
+
+Choose `0` to turn cloning off or `None` to allow any number of clones.
+You can read `stage.clone_count` to see how many spots are in use.
 
 ## Remove a copy
 

@@ -468,13 +468,14 @@ def test_limits_detached_closed_and_subclass_sources(world: Stage) -> None:
     with pytest.raises(StageError, match="attached"):
         source.clone()
     world.add(source)
-    clones = [source.clone() for _ in range(300)]
-    with pytest.raises(StageError, match="300 clones"):
+    assert world.max_clones == 1000
+    clones = [source.clone() for _ in range(1000)]
+    with pytest.raises(StageError, match="limit of 1000"):
         source.clone()
-    assert len(world.objects) == 301 and len(world._pending) == 300
+    assert len(world.objects) == 1001 and len(world._pending) == 1000
     world.remove(clones.pop())
     replacement = source.clone()
-    assert replacement.is_clone and len(world.objects) == 301
+    assert replacement.is_clone and len(world.objects) == 1001
     world.clear()
     assert not world._pending
 
@@ -771,17 +772,55 @@ def test_clone_start_overflow_is_observed_and_all_bodies_are_retired() -> None:
     assert all(clone._stage is None for clone in clones)
 
 
-def test_readding_a_clone_cannot_bypass_the_membership_quota(world: Stage) -> None:
-    """The membership mutation boundary enforces the limit for detached copies as well."""
-    source = Sprite(IMAGE)
-    world.add(source)
-    spare = source.clone()
-    world.remove(spare)
-    for _ in range(300):
-        source.clone()
-    with pytest.raises(StageError, match="300 clones"):
-        world.add(spare)
-    assert spare._stage is None and len(world.objects) == 301
+def test_stage_clone_limit_counts_sprites_and_puppets_together() -> None:
+    stage = Stage(max_clones=2)
+    hero = Sprite(IMAGE)
+    person = Puppet.stick_figure()
+    stage.add(hero)
+    stage.add(person)
+    spare = hero.clone()
+    spare.remove()
+    first = person.clone()
+    second = first.clone()
+    with pytest.raises(StageError, match="limit of 2"):
+        stage.add(spare)
+    with pytest.raises(StageError, match="limit of 2"):
+        hero.clone()
+    assert spare._stage is None and stage.clone_count == 2
+    second.remove()
+    stage.add(spare)
+    assert stage.clone_count == 2
+    close(stage)
+
+
+def test_zero_clone_limit_allows_originals() -> None:
+    stage = Stage(max_clones=0)
+    hero = Sprite(IMAGE)
+    stage.add(hero)
+    with pytest.raises(StageError, match="limit of 0"):
+        hero.clone()
+    assert stage.objects == (hero,) and not stage._pending
+    close(stage)
+
+
+def test_unlimited_stage_can_exceed_default_without_quota_scans() -> None:
+    stage = Stage(max_clones=None)
+    hero = Sprite(IMAGE)
+    stage.add(hero)
+    with patch("plocks._cloning._count_clones", side_effect=AssertionError):
+        for _ in range(1001):
+            hero.clone()
+    assert stage.max_clones is None and stage.clone_count == 1001
+    close(stage)
+
+
+def test_invalid_clone_limits_fail_at_construction() -> None:
+    with pytest.raises(ValueError, match="max_clones"):
+        Stage(max_clones=-1)
+    with pytest.raises(TypeError, match="max_clones"):
+        Stage(max_clones=True)
+    with pytest.raises(TypeError, match="max_clones"):
+        Stage(max_clones=1.5)  # type: ignore[call-overload]
 
 
 def test_queued_clone_start_survives_source_removal(world: Stage) -> None:
