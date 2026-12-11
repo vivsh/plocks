@@ -2,15 +2,16 @@
 
 [Home](../../README.md) · [Make your first hop](../start/from-scratch.md)
 
-Pick a picture for your game. All 168 pictures come with Plocks.
+Pick a picture for your game. People, animals, and living fantasy characters have eight poses each.
 
-[Characters](#characters) · [Items](#items) · [Tiles](#tiles) · [Scenery](#scenery)
+[Characters](#characters) · [Character poses](#character-poses) · [Items](#items) · [Tiles](#tiles) · [Scenery](#scenery)
 
 Copy the import for your section, then use the code under a picture.
 For example, `Sprite(characters.frog())` makes a frog sprite.
 
 To browse the same pictures on your computer, run `plocks art`.
-Pick a picture and click **Copy code**. The desktop gallery works offline.
+Pick a picture and click **Copy code**. In the Characters tab, select a character
+and click **See poses** when the button is shown. The desktop gallery works offline.
 
 ## Characters
 
@@ -94,6 +95,926 @@ from plocks.art import characters
 </tr>
 </tbody>
 </table>
+
+[Back to collections](#plocks-art-gallery)
+
+## Character poses
+
+Expand a character to see its poses. You can use the same pose names for any
+character in this list. For example, `characters.frog(pose="jump")` gives you
+the frog’s jump picture. `characters.frog()` gives you its idle picture.
+
+<details>
+<summary>Dinosaur</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/dinosaur.png" alt="Dinosaur, idle pose" height="56"><br><code>characters.dinosaur(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/dinosaur/ready.png" alt="Dinosaur, ready pose" height="56"><br><code>characters.dinosaur(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/dinosaur/move.png" alt="Dinosaur, move pose" height="56"><br><code>characters.dinosaur(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/dinosaur/jump.png" alt="Dinosaur, jump pose" height="56"><br><code>characters.dinosaur(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/dinosaur/celebrate.png" alt="Dinosaur, celebrate pose" height="56"><br><code>characters.dinosaur(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/dinosaur/surprised.png" alt="Dinosaur, surprised pose" height="56"><br><code>characters.dinosaur(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/dinosaur/tired.png" alt="Dinosaur, tired pose" height="56"><br><code>characters.dinosaur(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/dinosaur/sleep.png" alt="Dinosaur, sleep pose" height="56"><br><code>characters.dinosaur(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Bird</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/bird.png" alt="Bird, idle pose" height="56"><br><code>characters.bird(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/bird/ready.png" alt="Bird, ready pose" height="56"><br><code>characters.bird(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/bird/move.png" alt="Bird, move pose" height="56"><br><code>characters.bird(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/bird/jump.png" alt="Bird, jump pose" height="56"><br><code>characters.bird(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/bird/celebrate.png" alt="Bird, celebrate pose" height="56"><br><code>characters.bird(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/bird/surprised.png" alt="Bird, surprised pose" height="56"><br><code>characters.bird(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/bird/tired.png" alt="Bird, tired pose" height="56"><br><code>characters.bird(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/bird/sleep.png" alt="Bird, sleep pose" height="56"><br><code>characters.bird(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Frog</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/frog.png" alt="Frog, idle pose" height="56"><br><code>characters.frog(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/frog/ready.png" alt="Frog, ready pose" height="56"><br><code>characters.frog(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/frog/move.png" alt="Frog, move pose" height="56"><br><code>characters.frog(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/frog/jump.png" alt="Frog, jump pose" height="56"><br><code>characters.frog(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/frog/celebrate.png" alt="Frog, celebrate pose" height="56"><br><code>characters.frog(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/frog/surprised.png" alt="Frog, surprised pose" height="56"><br><code>characters.frog(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/frog/tired.png" alt="Frog, tired pose" height="56"><br><code>characters.frog(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/frog/sleep.png" alt="Frog, sleep pose" height="56"><br><code>characters.frog(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Explorer</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/explorer.png" alt="Explorer, idle pose" height="56"><br><code>characters.explorer(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/explorer/ready.png" alt="Explorer, ready pose" height="56"><br><code>characters.explorer(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/explorer/move.png" alt="Explorer, move pose" height="56"><br><code>characters.explorer(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/explorer/jump.png" alt="Explorer, jump pose" height="56"><br><code>characters.explorer(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/explorer/celebrate.png" alt="Explorer, celebrate pose" height="56"><br><code>characters.explorer(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/explorer/surprised.png" alt="Explorer, surprised pose" height="56"><br><code>characters.explorer(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/explorer/tired.png" alt="Explorer, tired pose" height="56"><br><code>characters.explorer(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/explorer/sleep.png" alt="Explorer, sleep pose" height="56"><br><code>characters.explorer(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Slime</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/slime.png" alt="Slime, idle pose" height="56"><br><code>characters.slime(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/slime/ready.png" alt="Slime, ready pose" height="56"><br><code>characters.slime(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/slime/move.png" alt="Slime, move pose" height="56"><br><code>characters.slime(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/slime/jump.png" alt="Slime, jump pose" height="56"><br><code>characters.slime(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/slime/celebrate.png" alt="Slime, celebrate pose" height="56"><br><code>characters.slime(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/slime/surprised.png" alt="Slime, surprised pose" height="56"><br><code>characters.slime(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/slime/tired.png" alt="Slime, tired pose" height="56"><br><code>characters.slime(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/slime/sleep.png" alt="Slime, sleep pose" height="56"><br><code>characters.slime(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Rabbit</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/rabbit.png" alt="Rabbit, idle pose" height="56"><br><code>characters.rabbit(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/rabbit/ready.png" alt="Rabbit, ready pose" height="56"><br><code>characters.rabbit(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/rabbit/move.png" alt="Rabbit, move pose" height="56"><br><code>characters.rabbit(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/rabbit/jump.png" alt="Rabbit, jump pose" height="56"><br><code>characters.rabbit(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/rabbit/celebrate.png" alt="Rabbit, celebrate pose" height="56"><br><code>characters.rabbit(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/rabbit/surprised.png" alt="Rabbit, surprised pose" height="56"><br><code>characters.rabbit(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/rabbit/tired.png" alt="Rabbit, tired pose" height="56"><br><code>characters.rabbit(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/rabbit/sleep.png" alt="Rabbit, sleep pose" height="56"><br><code>characters.rabbit(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Fox</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/fox.png" alt="Fox, idle pose" height="56"><br><code>characters.fox(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/fox/ready.png" alt="Fox, ready pose" height="56"><br><code>characters.fox(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/fox/move.png" alt="Fox, move pose" height="56"><br><code>characters.fox(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/fox/jump.png" alt="Fox, jump pose" height="56"><br><code>characters.fox(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/fox/celebrate.png" alt="Fox, celebrate pose" height="56"><br><code>characters.fox(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/fox/surprised.png" alt="Fox, surprised pose" height="56"><br><code>characters.fox(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/fox/tired.png" alt="Fox, tired pose" height="56"><br><code>characters.fox(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/fox/sleep.png" alt="Fox, sleep pose" height="56"><br><code>characters.fox(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Crab</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/crab.png" alt="Crab, idle pose" height="56"><br><code>characters.crab(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/crab/ready.png" alt="Crab, ready pose" height="56"><br><code>characters.crab(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/crab/move.png" alt="Crab, move pose" height="56"><br><code>characters.crab(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/crab/jump.png" alt="Crab, jump pose" height="56"><br><code>characters.crab(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/crab/celebrate.png" alt="Crab, celebrate pose" height="56"><br><code>characters.crab(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/crab/surprised.png" alt="Crab, surprised pose" height="56"><br><code>characters.crab(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/crab/tired.png" alt="Crab, tired pose" height="56"><br><code>characters.crab(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/crab/sleep.png" alt="Crab, sleep pose" height="56"><br><code>characters.crab(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Raccoon</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/raccoon.png" alt="Raccoon, idle pose" height="56"><br><code>characters.raccoon(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/raccoon/ready.png" alt="Raccoon, ready pose" height="56"><br><code>characters.raccoon(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/raccoon/move.png" alt="Raccoon, move pose" height="56"><br><code>characters.raccoon(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/raccoon/jump.png" alt="Raccoon, jump pose" height="56"><br><code>characters.raccoon(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/raccoon/celebrate.png" alt="Raccoon, celebrate pose" height="56"><br><code>characters.raccoon(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/raccoon/surprised.png" alt="Raccoon, surprised pose" height="56"><br><code>characters.raccoon(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/raccoon/tired.png" alt="Raccoon, tired pose" height="56"><br><code>characters.raccoon(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/raccoon/sleep.png" alt="Raccoon, sleep pose" height="56"><br><code>characters.raccoon(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Turtle</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/turtle.png" alt="Turtle, idle pose" height="56"><br><code>characters.turtle(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/turtle/ready.png" alt="Turtle, ready pose" height="56"><br><code>characters.turtle(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/turtle/move.png" alt="Turtle, move pose" height="56"><br><code>characters.turtle(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/turtle/jump.png" alt="Turtle, jump pose" height="56"><br><code>characters.turtle(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/turtle/celebrate.png" alt="Turtle, celebrate pose" height="56"><br><code>characters.turtle(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/turtle/surprised.png" alt="Turtle, surprised pose" height="56"><br><code>characters.turtle(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/turtle/tired.png" alt="Turtle, tired pose" height="56"><br><code>characters.turtle(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/turtle/sleep.png" alt="Turtle, sleep pose" height="56"><br><code>characters.turtle(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Squirrel</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/squirrel.png" alt="Squirrel, idle pose" height="56"><br><code>characters.squirrel(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/squirrel/ready.png" alt="Squirrel, ready pose" height="56"><br><code>characters.squirrel(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/squirrel/move.png" alt="Squirrel, move pose" height="56"><br><code>characters.squirrel(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/squirrel/jump.png" alt="Squirrel, jump pose" height="56"><br><code>characters.squirrel(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/squirrel/celebrate.png" alt="Squirrel, celebrate pose" height="56"><br><code>characters.squirrel(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/squirrel/surprised.png" alt="Squirrel, surprised pose" height="56"><br><code>characters.squirrel(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/squirrel/tired.png" alt="Squirrel, tired pose" height="56"><br><code>characters.squirrel(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/squirrel/sleep.png" alt="Squirrel, sleep pose" height="56"><br><code>characters.squirrel(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Bear</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/bear.png" alt="Bear, idle pose" height="56"><br><code>characters.bear(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/bear/ready.png" alt="Bear, ready pose" height="56"><br><code>characters.bear(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/bear/move.png" alt="Bear, move pose" height="56"><br><code>characters.bear(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/bear/jump.png" alt="Bear, jump pose" height="56"><br><code>characters.bear(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/bear/celebrate.png" alt="Bear, celebrate pose" height="56"><br><code>characters.bear(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/bear/surprised.png" alt="Bear, surprised pose" height="56"><br><code>characters.bear(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/bear/tired.png" alt="Bear, tired pose" height="56"><br><code>characters.bear(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/bear/sleep.png" alt="Bear, sleep pose" height="56"><br><code>characters.bear(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Duck</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/duck.png" alt="Duck, idle pose" height="56"><br><code>characters.duck(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/duck/ready.png" alt="Duck, ready pose" height="56"><br><code>characters.duck(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/duck/move.png" alt="Duck, move pose" height="56"><br><code>characters.duck(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/duck/jump.png" alt="Duck, jump pose" height="56"><br><code>characters.duck(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/duck/celebrate.png" alt="Duck, celebrate pose" height="56"><br><code>characters.duck(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/duck/surprised.png" alt="Duck, surprised pose" height="56"><br><code>characters.duck(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/duck/tired.png" alt="Duck, tired pose" height="56"><br><code>characters.duck(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/duck/sleep.png" alt="Duck, sleep pose" height="56"><br><code>characters.duck(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Penguin</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/penguin.png" alt="Penguin, idle pose" height="56"><br><code>characters.penguin(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/penguin/ready.png" alt="Penguin, ready pose" height="56"><br><code>characters.penguin(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/penguin/move.png" alt="Penguin, move pose" height="56"><br><code>characters.penguin(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/penguin/jump.png" alt="Penguin, jump pose" height="56"><br><code>characters.penguin(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/penguin/celebrate.png" alt="Penguin, celebrate pose" height="56"><br><code>characters.penguin(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/penguin/surprised.png" alt="Penguin, surprised pose" height="56"><br><code>characters.penguin(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/penguin/tired.png" alt="Penguin, tired pose" height="56"><br><code>characters.penguin(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/penguin/sleep.png" alt="Penguin, sleep pose" height="56"><br><code>characters.penguin(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Dragon</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/dragon.png" alt="Dragon, idle pose" height="56"><br><code>characters.dragon(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/dragon/ready.png" alt="Dragon, ready pose" height="56"><br><code>characters.dragon(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/dragon/move.png" alt="Dragon, move pose" height="56"><br><code>characters.dragon(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/dragon/jump.png" alt="Dragon, jump pose" height="56"><br><code>characters.dragon(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/dragon/celebrate.png" alt="Dragon, celebrate pose" height="56"><br><code>characters.dragon(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/dragon/surprised.png" alt="Dragon, surprised pose" height="56"><br><code>characters.dragon(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/dragon/tired.png" alt="Dragon, tired pose" height="56"><br><code>characters.dragon(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/dragon/sleep.png" alt="Dragon, sleep pose" height="56"><br><code>characters.dragon(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Octopus</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/octopus.png" alt="Octopus, idle pose" height="56"><br><code>characters.octopus(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/octopus/ready.png" alt="Octopus, ready pose" height="56"><br><code>characters.octopus(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/octopus/move.png" alt="Octopus, move pose" height="56"><br><code>characters.octopus(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/octopus/jump.png" alt="Octopus, jump pose" height="56"><br><code>characters.octopus(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/octopus/celebrate.png" alt="Octopus, celebrate pose" height="56"><br><code>characters.octopus(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/octopus/surprised.png" alt="Octopus, surprised pose" height="56"><br><code>characters.octopus(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/octopus/tired.png" alt="Octopus, tired pose" height="56"><br><code>characters.octopus(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/octopus/sleep.png" alt="Octopus, sleep pose" height="56"><br><code>characters.octopus(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Owl</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/owl.png" alt="Owl, idle pose" height="56"><br><code>characters.owl(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/owl/ready.png" alt="Owl, ready pose" height="56"><br><code>characters.owl(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/owl/move.png" alt="Owl, move pose" height="56"><br><code>characters.owl(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/owl/jump.png" alt="Owl, jump pose" height="56"><br><code>characters.owl(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/owl/celebrate.png" alt="Owl, celebrate pose" height="56"><br><code>characters.owl(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/owl/surprised.png" alt="Owl, surprised pose" height="56"><br><code>characters.owl(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/owl/tired.png" alt="Owl, tired pose" height="56"><br><code>characters.owl(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/owl/sleep.png" alt="Owl, sleep pose" height="56"><br><code>characters.owl(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Axolotl</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/axolotl.png" alt="Axolotl, idle pose" height="56"><br><code>characters.axolotl(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/axolotl/ready.png" alt="Axolotl, ready pose" height="56"><br><code>characters.axolotl(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/axolotl/move.png" alt="Axolotl, move pose" height="56"><br><code>characters.axolotl(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/axolotl/jump.png" alt="Axolotl, jump pose" height="56"><br><code>characters.axolotl(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/axolotl/celebrate.png" alt="Axolotl, celebrate pose" height="56"><br><code>characters.axolotl(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/axolotl/surprised.png" alt="Axolotl, surprised pose" height="56"><br><code>characters.axolotl(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/axolotl/tired.png" alt="Axolotl, tired pose" height="56"><br><code>characters.axolotl(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/axolotl/sleep.png" alt="Axolotl, sleep pose" height="56"><br><code>characters.axolotl(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Cat</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/cat.png" alt="Cat, idle pose" height="56"><br><code>characters.cat(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/cat/ready.png" alt="Cat, ready pose" height="56"><br><code>characters.cat(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/cat/move.png" alt="Cat, move pose" height="56"><br><code>characters.cat(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/cat/jump.png" alt="Cat, jump pose" height="56"><br><code>characters.cat(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/cat/celebrate.png" alt="Cat, celebrate pose" height="56"><br><code>characters.cat(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/cat/surprised.png" alt="Cat, surprised pose" height="56"><br><code>characters.cat(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/cat/tired.png" alt="Cat, tired pose" height="56"><br><code>characters.cat(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/cat/sleep.png" alt="Cat, sleep pose" height="56"><br><code>characters.cat(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Puppy</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/puppy.png" alt="Puppy, idle pose" height="56"><br><code>characters.puppy(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/puppy/ready.png" alt="Puppy, ready pose" height="56"><br><code>characters.puppy(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/puppy/move.png" alt="Puppy, move pose" height="56"><br><code>characters.puppy(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/puppy/jump.png" alt="Puppy, jump pose" height="56"><br><code>characters.puppy(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/puppy/celebrate.png" alt="Puppy, celebrate pose" height="56"><br><code>characters.puppy(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/puppy/surprised.png" alt="Puppy, surprised pose" height="56"><br><code>characters.puppy(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/puppy/tired.png" alt="Puppy, tired pose" height="56"><br><code>characters.puppy(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/puppy/sleep.png" alt="Puppy, sleep pose" height="56"><br><code>characters.puppy(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Whale</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/whale.png" alt="Whale, idle pose" height="56"><br><code>characters.whale(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/whale/ready.png" alt="Whale, ready pose" height="56"><br><code>characters.whale(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/whale/move.png" alt="Whale, move pose" height="56"><br><code>characters.whale(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/whale/jump.png" alt="Whale, jump pose" height="56"><br><code>characters.whale(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/whale/celebrate.png" alt="Whale, celebrate pose" height="56"><br><code>characters.whale(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/whale/surprised.png" alt="Whale, surprised pose" height="56"><br><code>characters.whale(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/whale/tired.png" alt="Whale, tired pose" height="56"><br><code>characters.whale(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/whale/sleep.png" alt="Whale, sleep pose" height="56"><br><code>characters.whale(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Seal</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/seal.png" alt="Seal, idle pose" height="56"><br><code>characters.seal(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/seal/ready.png" alt="Seal, ready pose" height="56"><br><code>characters.seal(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/seal/move.png" alt="Seal, move pose" height="56"><br><code>characters.seal(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/seal/jump.png" alt="Seal, jump pose" height="56"><br><code>characters.seal(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/seal/celebrate.png" alt="Seal, celebrate pose" height="56"><br><code>characters.seal(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/seal/surprised.png" alt="Seal, surprised pose" height="56"><br><code>characters.seal(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/seal/tired.png" alt="Seal, tired pose" height="56"><br><code>characters.seal(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/seal/sleep.png" alt="Seal, sleep pose" height="56"><br><code>characters.seal(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Ladybug</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/ladybug.png" alt="Ladybug, idle pose" height="56"><br><code>characters.ladybug(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/ladybug/ready.png" alt="Ladybug, ready pose" height="56"><br><code>characters.ladybug(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/ladybug/move.png" alt="Ladybug, move pose" height="56"><br><code>characters.ladybug(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/ladybug/jump.png" alt="Ladybug, jump pose" height="56"><br><code>characters.ladybug(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/ladybug/celebrate.png" alt="Ladybug, celebrate pose" height="56"><br><code>characters.ladybug(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/ladybug/surprised.png" alt="Ladybug, surprised pose" height="56"><br><code>characters.ladybug(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/ladybug/tired.png" alt="Ladybug, tired pose" height="56"><br><code>characters.ladybug(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/ladybug/sleep.png" alt="Ladybug, sleep pose" height="56"><br><code>characters.ladybug(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Bee</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/bee.png" alt="Bee, idle pose" height="56"><br><code>characters.bee(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/bee/ready.png" alt="Bee, ready pose" height="56"><br><code>characters.bee(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/bee/move.png" alt="Bee, move pose" height="56"><br><code>characters.bee(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/bee/jump.png" alt="Bee, jump pose" height="56"><br><code>characters.bee(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/bee/celebrate.png" alt="Bee, celebrate pose" height="56"><br><code>characters.bee(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/bee/surprised.png" alt="Bee, surprised pose" height="56"><br><code>characters.bee(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/bee/tired.png" alt="Bee, tired pose" height="56"><br><code>characters.bee(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/bee/sleep.png" alt="Bee, sleep pose" height="56"><br><code>characters.bee(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Butterfly</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/butterfly.png" alt="Butterfly, idle pose" height="56"><br><code>characters.butterfly(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/butterfly/ready.png" alt="Butterfly, ready pose" height="56"><br><code>characters.butterfly(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/butterfly/move.png" alt="Butterfly, move pose" height="56"><br><code>characters.butterfly(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/butterfly/jump.png" alt="Butterfly, jump pose" height="56"><br><code>characters.butterfly(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/butterfly/celebrate.png" alt="Butterfly, celebrate pose" height="56"><br><code>characters.butterfly(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/butterfly/surprised.png" alt="Butterfly, surprised pose" height="56"><br><code>characters.butterfly(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/butterfly/tired.png" alt="Butterfly, tired pose" height="56"><br><code>characters.butterfly(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/butterfly/sleep.png" alt="Butterfly, sleep pose" height="56"><br><code>characters.butterfly(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Astronaut</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/astronaut.png" alt="Astronaut, idle pose" height="56"><br><code>characters.astronaut(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/astronaut/ready.png" alt="Astronaut, ready pose" height="56"><br><code>characters.astronaut(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/astronaut/move.png" alt="Astronaut, move pose" height="56"><br><code>characters.astronaut(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/astronaut/jump.png" alt="Astronaut, jump pose" height="56"><br><code>characters.astronaut(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/astronaut/celebrate.png" alt="Astronaut, celebrate pose" height="56"><br><code>characters.astronaut(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/astronaut/surprised.png" alt="Astronaut, surprised pose" height="56"><br><code>characters.astronaut(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/astronaut/tired.png" alt="Astronaut, tired pose" height="56"><br><code>characters.astronaut(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/astronaut/sleep.png" alt="Astronaut, sleep pose" height="56"><br><code>characters.astronaut(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Gardener</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/gardener.png" alt="Gardener, idle pose" height="56"><br><code>characters.gardener(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/gardener/ready.png" alt="Gardener, ready pose" height="56"><br><code>characters.gardener(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/gardener/move.png" alt="Gardener, move pose" height="56"><br><code>characters.gardener(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/gardener/jump.png" alt="Gardener, jump pose" height="56"><br><code>characters.gardener(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/gardener/celebrate.png" alt="Gardener, celebrate pose" height="56"><br><code>characters.gardener(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/gardener/surprised.png" alt="Gardener, surprised pose" height="56"><br><code>characters.gardener(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/gardener/tired.png" alt="Gardener, tired pose" height="56"><br><code>characters.gardener(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/gardener/sleep.png" alt="Gardener, sleep pose" height="56"><br><code>characters.gardener(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Chef</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/chef.png" alt="Chef, idle pose" height="56"><br><code>characters.chef(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/chef/ready.png" alt="Chef, ready pose" height="56"><br><code>characters.chef(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/chef/move.png" alt="Chef, move pose" height="56"><br><code>characters.chef(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/chef/jump.png" alt="Chef, jump pose" height="56"><br><code>characters.chef(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/chef/celebrate.png" alt="Chef, celebrate pose" height="56"><br><code>characters.chef(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/chef/surprised.png" alt="Chef, surprised pose" height="56"><br><code>characters.chef(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/chef/tired.png" alt="Chef, tired pose" height="56"><br><code>characters.chef(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/chef/sleep.png" alt="Chef, sleep pose" height="56"><br><code>characters.chef(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Wizard</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/wizard.png" alt="Wizard, idle pose" height="56"><br><code>characters.wizard(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/wizard/ready.png" alt="Wizard, ready pose" height="56"><br><code>characters.wizard(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/wizard/move.png" alt="Wizard, move pose" height="56"><br><code>characters.wizard(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/wizard/jump.png" alt="Wizard, jump pose" height="56"><br><code>characters.wizard(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/wizard/celebrate.png" alt="Wizard, celebrate pose" height="56"><br><code>characters.wizard(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/wizard/surprised.png" alt="Wizard, surprised pose" height="56"><br><code>characters.wizard(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/wizard/tired.png" alt="Wizard, tired pose" height="56"><br><code>characters.wizard(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/wizard/sleep.png" alt="Wizard, sleep pose" height="56"><br><code>characters.wizard(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Knight</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/knight.png" alt="Knight, idle pose" height="56"><br><code>characters.knight(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/knight/ready.png" alt="Knight, ready pose" height="56"><br><code>characters.knight(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/knight/move.png" alt="Knight, move pose" height="56"><br><code>characters.knight(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/knight/jump.png" alt="Knight, jump pose" height="56"><br><code>characters.knight(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/knight/celebrate.png" alt="Knight, celebrate pose" height="56"><br><code>characters.knight(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/knight/surprised.png" alt="Knight, surprised pose" height="56"><br><code>characters.knight(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/knight/tired.png" alt="Knight, tired pose" height="56"><br><code>characters.knight(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/knight/sleep.png" alt="Knight, sleep pose" height="56"><br><code>characters.knight(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Pirate</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/pirate.png" alt="Pirate, idle pose" height="56"><br><code>characters.pirate(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/pirate/ready.png" alt="Pirate, ready pose" height="56"><br><code>characters.pirate(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/pirate/move.png" alt="Pirate, move pose" height="56"><br><code>characters.pirate(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/pirate/jump.png" alt="Pirate, jump pose" height="56"><br><code>characters.pirate(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/pirate/celebrate.png" alt="Pirate, celebrate pose" height="56"><br><code>characters.pirate(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/pirate/surprised.png" alt="Pirate, surprised pose" height="56"><br><code>characters.pirate(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/pirate/tired.png" alt="Pirate, tired pose" height="56"><br><code>characters.pirate(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/pirate/sleep.png" alt="Pirate, sleep pose" height="56"><br><code>characters.pirate(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Firefighter</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/firefighter.png" alt="Firefighter, idle pose" height="56"><br><code>characters.firefighter(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/firefighter/ready.png" alt="Firefighter, ready pose" height="56"><br><code>characters.firefighter(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/firefighter/move.png" alt="Firefighter, move pose" height="56"><br><code>characters.firefighter(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/firefighter/jump.png" alt="Firefighter, jump pose" height="56"><br><code>characters.firefighter(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/firefighter/celebrate.png" alt="Firefighter, celebrate pose" height="56"><br><code>characters.firefighter(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/firefighter/surprised.png" alt="Firefighter, surprised pose" height="56"><br><code>characters.firefighter(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/firefighter/tired.png" alt="Firefighter, tired pose" height="56"><br><code>characters.firefighter(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/firefighter/sleep.png" alt="Firefighter, sleep pose" height="56"><br><code>characters.firefighter(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Alien</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/alien.png" alt="Alien, idle pose" height="56"><br><code>characters.alien(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/alien/ready.png" alt="Alien, ready pose" height="56"><br><code>characters.alien(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/alien/move.png" alt="Alien, move pose" height="56"><br><code>characters.alien(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/alien/jump.png" alt="Alien, jump pose" height="56"><br><code>characters.alien(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/alien/celebrate.png" alt="Alien, celebrate pose" height="56"><br><code>characters.alien(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/alien/surprised.png" alt="Alien, surprised pose" height="56"><br><code>characters.alien(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/alien/tired.png" alt="Alien, tired pose" height="56"><br><code>characters.alien(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/alien/sleep.png" alt="Alien, sleep pose" height="56"><br><code>characters.alien(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Yeti</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/yeti.png" alt="Yeti, idle pose" height="56"><br><code>characters.yeti(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/yeti/ready.png" alt="Yeti, ready pose" height="56"><br><code>characters.yeti(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/yeti/move.png" alt="Yeti, move pose" height="56"><br><code>characters.yeti(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/yeti/jump.png" alt="Yeti, jump pose" height="56"><br><code>characters.yeti(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/yeti/celebrate.png" alt="Yeti, celebrate pose" height="56"><br><code>characters.yeti(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/yeti/surprised.png" alt="Yeti, surprised pose" height="56"><br><code>characters.yeti(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/yeti/tired.png" alt="Yeti, tired pose" height="56"><br><code>characters.yeti(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/yeti/sleep.png" alt="Yeti, sleep pose" height="56"><br><code>characters.yeti(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Pumpkin Monster</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/pumpkin_monster.png" alt="Pumpkin Monster, idle pose" height="56"><br><code>characters.pumpkin_monster(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/pumpkin_monster/ready.png" alt="Pumpkin Monster, ready pose" height="56"><br><code>characters.pumpkin_monster(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/pumpkin_monster/move.png" alt="Pumpkin Monster, move pose" height="56"><br><code>characters.pumpkin_monster(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/pumpkin_monster/jump.png" alt="Pumpkin Monster, jump pose" height="56"><br><code>characters.pumpkin_monster(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/pumpkin_monster/celebrate.png" alt="Pumpkin Monster, celebrate pose" height="56"><br><code>characters.pumpkin_monster(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/pumpkin_monster/surprised.png" alt="Pumpkin Monster, surprised pose" height="56"><br><code>characters.pumpkin_monster(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/pumpkin_monster/tired.png" alt="Pumpkin Monster, tired pose" height="56"><br><code>characters.pumpkin_monster(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/pumpkin_monster/sleep.png" alt="Pumpkin Monster, sleep pose" height="56"><br><code>characters.pumpkin_monster(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Walking Cactus</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/walking_cactus.png" alt="Walking Cactus, idle pose" height="56"><br><code>characters.walking_cactus(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/walking_cactus/ready.png" alt="Walking Cactus, ready pose" height="56"><br><code>characters.walking_cactus(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/walking_cactus/move.png" alt="Walking Cactus, move pose" height="56"><br><code>characters.walking_cactus(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/walking_cactus/jump.png" alt="Walking Cactus, jump pose" height="56"><br><code>characters.walking_cactus(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/walking_cactus/celebrate.png" alt="Walking Cactus, celebrate pose" height="56"><br><code>characters.walking_cactus(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/walking_cactus/surprised.png" alt="Walking Cactus, surprised pose" height="56"><br><code>characters.walking_cactus(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/walking_cactus/tired.png" alt="Walking Cactus, tired pose" height="56"><br><code>characters.walking_cactus(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/walking_cactus/sleep.png" alt="Walking Cactus, sleep pose" height="56"><br><code>characters.walking_cactus(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Snail</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/snail.png" alt="Snail, idle pose" height="56"><br><code>characters.snail(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/snail/ready.png" alt="Snail, ready pose" height="56"><br><code>characters.snail(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/snail/move.png" alt="Snail, move pose" height="56"><br><code>characters.snail(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/snail/jump.png" alt="Snail, jump pose" height="56"><br><code>characters.snail(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/snail/celebrate.png" alt="Snail, celebrate pose" height="56"><br><code>characters.snail(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/snail/surprised.png" alt="Snail, surprised pose" height="56"><br><code>characters.snail(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/snail/tired.png" alt="Snail, tired pose" height="56"><br><code>characters.snail(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/snail/sleep.png" alt="Snail, sleep pose" height="56"><br><code>characters.snail(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
+
+<details>
+<summary>Shark</summary>
+
+<table>
+<tbody>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/shark.png" alt="Shark, idle pose" height="56"><br><code>characters.shark(pose="idle")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/shark/ready.png" alt="Shark, ready pose" height="56"><br><code>characters.shark(pose="ready")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/shark/move.png" alt="Shark, move pose" height="56"><br><code>characters.shark(pose="move")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/shark/jump.png" alt="Shark, jump pose" height="56"><br><code>characters.shark(pose="jump")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/shark/celebrate.png" alt="Shark, celebrate pose" height="56"><br><code>characters.shark(pose="celebrate")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/shark/surprised.png" alt="Shark, surprised pose" height="56"><br><code>characters.shark(pose="surprised")</code></td>
+</tr>
+<tr>
+<td><img src="../../src/plocks/art/_pictures/characters/shark/tired.png" alt="Shark, tired pose" height="56"><br><code>characters.shark(pose="tired")</code></td>
+<td><img src="../../src/plocks/art/_pictures/characters/shark/sleep.png" alt="Shark, sleep pose" height="56"><br><code>characters.shark(pose="sleep")</code></td>
+</tr>
+</tbody>
+</table>
+
+</details>
 
 [Back to collections](#plocks-art-gallery)
 

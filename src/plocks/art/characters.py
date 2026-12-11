@@ -1,5 +1,7 @@
 """Built-in characters for Plocks games."""
 
+from typing import Literal, cast, get_args
+
 from ..imaging import Anchor, Image
 from ._resources import _load
 
@@ -49,24 +51,39 @@ __all__ = (  # noqa: RUF022 -- gallery order puts starter pictures first
 )
 
 
-def dinosaur() -> Image:
-    """Load the dinosaur with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "dinosaur.png").with_anchor(Anchor.BOTTOM_CENTER)
+_Pose = Literal["idle", "ready", "move", "jump", "celebrate", "surprised", "tired", "sleep"]
+_POSES = cast(tuple[_Pose, ...], get_args(_Pose))
+_STILL_CHARACTERS = ("cloud_creature", "ghost", "mummy", "robot")
 
 
-def bird() -> Image:
-    """Load the bird with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "bird.png").with_anchor(Anchor.BOTTOM_CENTER)
+def _character(name: str, pose: _Pose) -> Image:
+    if pose not in _POSES:
+        raise ValueError(f"Choose a pose from {', '.join(_POSES)}")
+    if pose == "idle":
+        picture = _load("art", "_pictures", "characters", f"{name}.png")
+    else:
+        picture = _load("art", "_pictures", "characters", name, f"{pose}.png")
+    return picture.with_anchor(Anchor.BOTTOM_CENTER)
 
 
-def frog() -> Image:
-    """Load the frog with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "frog.png").with_anchor(Anchor.BOTTOM_CENTER)
+def dinosaur(*, pose: _Pose = "idle") -> Image:
+    """Load a dinosaur pose, anchored at the feet."""
+    return _character("dinosaur", pose)
 
 
-def explorer() -> Image:
-    """Load the explorer with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "explorer.png").with_anchor(Anchor.BOTTOM_CENTER)
+def bird(*, pose: _Pose = "idle") -> Image:
+    """Load a bird pose, anchored at the feet."""
+    return _character("bird", pose)
+
+
+def frog(*, pose: _Pose = "idle") -> Image:
+    """Load a frog pose, anchored at the feet."""
+    return _character("frog", pose)
+
+
+def explorer(*, pose: _Pose = "idle") -> Image:
+    """Load an explorer pose, anchored at the feet."""
+    return _character("explorer", pose)
 
 
 def robot() -> Image:
@@ -74,29 +91,29 @@ def robot() -> Image:
     return _load("art", "_pictures", "characters", "robot.png").with_anchor(Anchor.BOTTOM_CENTER)
 
 
-def slime() -> Image:
-    """Load the slime with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "slime.png").with_anchor(Anchor.BOTTOM_CENTER)
+def slime(*, pose: _Pose = "idle") -> Image:
+    """Load a slime pose, anchored at the feet."""
+    return _character("slime", pose)
 
 
-def rabbit() -> Image:
-    """Load the rabbit with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "rabbit.png").with_anchor(Anchor.BOTTOM_CENTER)
+def rabbit(*, pose: _Pose = "idle") -> Image:
+    """Load a rabbit pose, anchored at the feet."""
+    return _character("rabbit", pose)
 
 
-def fox() -> Image:
-    """Load the fox with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "fox.png").with_anchor(Anchor.BOTTOM_CENTER)
+def fox(*, pose: _Pose = "idle") -> Image:
+    """Load a fox pose, anchored at the feet."""
+    return _character("fox", pose)
 
 
-def crab() -> Image:
-    """Load the crab with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "crab.png").with_anchor(Anchor.BOTTOM_CENTER)
+def crab(*, pose: _Pose = "idle") -> Image:
+    """Load a crab pose, anchored at the feet."""
+    return _character("crab", pose)
 
 
-def raccoon() -> Image:
-    """Load the raccoon with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "raccoon.png").with_anchor(Anchor.BOTTOM_CENTER)
+def raccoon(*, pose: _Pose = "idle") -> Image:
+    """Load a raccoon pose, anchored at the feet."""
+    return _character("raccoon", pose)
 
 
 def ghost() -> Image:
@@ -104,135 +121,129 @@ def ghost() -> Image:
     return _load("art", "_pictures", "characters", "ghost.png").with_anchor(Anchor.BOTTOM_CENTER)
 
 
-def turtle() -> Image:
-    """Load the turtle with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "turtle.png").with_anchor(Anchor.BOTTOM_CENTER)
+def turtle(*, pose: _Pose = "idle") -> Image:
+    """Load a turtle pose, anchored at the feet."""
+    return _character("turtle", pose)
 
 
-def squirrel() -> Image:
-    """Load the squirrel with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "squirrel.png").with_anchor(Anchor.BOTTOM_CENTER)
+def squirrel(*, pose: _Pose = "idle") -> Image:
+    """Load a squirrel pose, anchored at the feet."""
+    return _character("squirrel", pose)
 
 
-def bear() -> Image:
-    """Load the bear with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "bear.png").with_anchor(Anchor.BOTTOM_CENTER)
+def bear(*, pose: _Pose = "idle") -> Image:
+    """Load a bear pose, anchored at the feet."""
+    return _character("bear", pose)
 
 
-def duck() -> Image:
-    """Load the duck with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "duck.png").with_anchor(Anchor.BOTTOM_CENTER)
+def duck(*, pose: _Pose = "idle") -> Image:
+    """Load a duck pose, anchored at the feet."""
+    return _character("duck", pose)
 
 
-def penguin() -> Image:
-    """Load the penguin with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "penguin.png").with_anchor(Anchor.BOTTOM_CENTER)
+def penguin(*, pose: _Pose = "idle") -> Image:
+    """Load a penguin pose, anchored at the feet."""
+    return _character("penguin", pose)
 
 
-def dragon() -> Image:
-    """Load the dragon with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "dragon.png").with_anchor(Anchor.BOTTOM_CENTER)
+def dragon(*, pose: _Pose = "idle") -> Image:
+    """Load a dragon pose, anchored at the feet."""
+    return _character("dragon", pose)
 
 
-def octopus() -> Image:
-    """Load the octopus with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "octopus.png").with_anchor(Anchor.BOTTOM_CENTER)
+def octopus(*, pose: _Pose = "idle") -> Image:
+    """Load an octopus pose, anchored at the feet."""
+    return _character("octopus", pose)
 
 
-def owl() -> Image:
-    """Load the owl with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "owl.png").with_anchor(Anchor.BOTTOM_CENTER)
+def owl(*, pose: _Pose = "idle") -> Image:
+    """Load an owl pose, anchored at the feet."""
+    return _character("owl", pose)
 
 
-def axolotl() -> Image:
-    """Load the axolotl with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "axolotl.png").with_anchor(Anchor.BOTTOM_CENTER)
+def axolotl(*, pose: _Pose = "idle") -> Image:
+    """Load an axolotl pose, anchored at the feet."""
+    return _character("axolotl", pose)
 
 
-def cat() -> Image:
-    """Load the cat with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "cat.png").with_anchor(Anchor.BOTTOM_CENTER)
+def cat(*, pose: _Pose = "idle") -> Image:
+    """Load a cat pose, anchored at the feet."""
+    return _character("cat", pose)
 
 
-def puppy() -> Image:
-    """Load the puppy with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "puppy.png").with_anchor(Anchor.BOTTOM_CENTER)
+def puppy(*, pose: _Pose = "idle") -> Image:
+    """Load a puppy pose, anchored at the feet."""
+    return _character("puppy", pose)
 
 
-def whale() -> Image:
-    """Load the whale with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "whale.png").with_anchor(Anchor.BOTTOM_CENTER)
+def whale(*, pose: _Pose = "idle") -> Image:
+    """Load a whale pose, anchored at the feet."""
+    return _character("whale", pose)
 
 
-def seal() -> Image:
-    """Load the seal with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "seal.png").with_anchor(Anchor.BOTTOM_CENTER)
+def seal(*, pose: _Pose = "idle") -> Image:
+    """Load a seal pose, anchored at the feet."""
+    return _character("seal", pose)
 
 
-def ladybug() -> Image:
-    """Load the ladybug with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "ladybug.png").with_anchor(Anchor.BOTTOM_CENTER)
+def ladybug(*, pose: _Pose = "idle") -> Image:
+    """Load a ladybug pose, anchored at the feet."""
+    return _character("ladybug", pose)
 
 
-def bee() -> Image:
-    """Load the bee with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "bee.png").with_anchor(Anchor.BOTTOM_CENTER)
+def bee(*, pose: _Pose = "idle") -> Image:
+    """Load a bee pose, anchored at the feet."""
+    return _character("bee", pose)
 
 
-def butterfly() -> Image:
-    """Load the butterfly with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "butterfly.png").with_anchor(
-        Anchor.BOTTOM_CENTER
-    )
+def butterfly(*, pose: _Pose = "idle") -> Image:
+    """Load a butterfly pose, anchored at the feet."""
+    return _character("butterfly", pose)
 
 
-def astronaut() -> Image:
-    """Load the astronaut with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "astronaut.png").with_anchor(
-        Anchor.BOTTOM_CENTER
-    )
+def astronaut(*, pose: _Pose = "idle") -> Image:
+    """Load an astronaut pose, anchored at the feet."""
+    return _character("astronaut", pose)
 
 
-def gardener() -> Image:
-    """Load the gardener with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "gardener.png").with_anchor(Anchor.BOTTOM_CENTER)
+def gardener(*, pose: _Pose = "idle") -> Image:
+    """Load a gardener pose, anchored at the feet."""
+    return _character("gardener", pose)
 
 
-def chef() -> Image:
-    """Load the chef with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "chef.png").with_anchor(Anchor.BOTTOM_CENTER)
+def chef(*, pose: _Pose = "idle") -> Image:
+    """Load a chef pose, anchored at the feet."""
+    return _character("chef", pose)
 
 
-def wizard() -> Image:
-    """Load the wizard with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "wizard.png").with_anchor(Anchor.BOTTOM_CENTER)
+def wizard(*, pose: _Pose = "idle") -> Image:
+    """Load a wizard pose, anchored at the feet."""
+    return _character("wizard", pose)
 
 
-def knight() -> Image:
-    """Load the knight with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "knight.png").with_anchor(Anchor.BOTTOM_CENTER)
+def knight(*, pose: _Pose = "idle") -> Image:
+    """Load a knight pose, anchored at the feet."""
+    return _character("knight", pose)
 
 
-def pirate() -> Image:
-    """Load the pirate with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "pirate.png").with_anchor(Anchor.BOTTOM_CENTER)
+def pirate(*, pose: _Pose = "idle") -> Image:
+    """Load a pirate pose, anchored at the feet."""
+    return _character("pirate", pose)
 
 
-def firefighter() -> Image:
-    """Load the firefighter with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "firefighter.png").with_anchor(
-        Anchor.BOTTOM_CENTER
-    )
+def firefighter(*, pose: _Pose = "idle") -> Image:
+    """Load a firefighter pose, anchored at the feet."""
+    return _character("firefighter", pose)
 
 
-def alien() -> Image:
-    """Load the alien with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "alien.png").with_anchor(Anchor.BOTTOM_CENTER)
+def alien(*, pose: _Pose = "idle") -> Image:
+    """Load an alien pose, anchored at the feet."""
+    return _character("alien", pose)
 
 
-def yeti() -> Image:
-    """Load the yeti with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "yeti.png").with_anchor(Anchor.BOTTOM_CENTER)
+def yeti(*, pose: _Pose = "idle") -> Image:
+    """Load a yeti pose, anchored at the feet."""
+    return _character("yeti", pose)
 
 
 def mummy() -> Image:
@@ -240,23 +251,19 @@ def mummy() -> Image:
     return _load("art", "_pictures", "characters", "mummy.png").with_anchor(Anchor.BOTTOM_CENTER)
 
 
-def pumpkin_monster() -> Image:
-    """Load the pumpkin monster with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "pumpkin_monster.png").with_anchor(
-        Anchor.BOTTOM_CENTER
-    )
+def pumpkin_monster(*, pose: _Pose = "idle") -> Image:
+    """Load a pumpkin monster pose, anchored at the feet."""
+    return _character("pumpkin_monster", pose)
 
 
-def walking_cactus() -> Image:
-    """Load the walking cactus with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "walking_cactus.png").with_anchor(
-        Anchor.BOTTOM_CENTER
-    )
+def walking_cactus(*, pose: _Pose = "idle") -> Image:
+    """Load a walking cactus pose, anchored at the feet."""
+    return _character("walking_cactus", pose)
 
 
-def snail() -> Image:
-    """Load the snail with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "snail.png").with_anchor(Anchor.BOTTOM_CENTER)
+def snail(*, pose: _Pose = "idle") -> Image:
+    """Load a snail pose, anchored at the feet."""
+    return _character("snail", pose)
 
 
 def cloud_creature() -> Image:
@@ -266,6 +273,6 @@ def cloud_creature() -> Image:
     )
 
 
-def shark() -> Image:
-    """Load the shark with a bottom-center anchor."""
-    return _load("art", "_pictures", "characters", "shark.png").with_anchor(Anchor.BOTTOM_CENTER)
+def shark(*, pose: _Pose = "idle") -> Image:
+    """Load a shark pose, anchored at the feet."""
+    return _character("shark", pose)

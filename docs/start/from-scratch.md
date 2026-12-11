@@ -15,8 +15,10 @@ frog = Sprite(characters.frog())
 stage.add(frog)
 
 hop = frog.sequence()
+hop.set_image(characters.frog(pose="jump"))
 hop.glide_by(y=60, seconds=0.3)
 hop.glide_by(y=-60, seconds=0.3)
+hop.set_image(characters.frog())
 hop.say("Boing!", seconds=0.7)
 frog.on_click(hop)
 
@@ -24,9 +26,14 @@ if __name__ == "__main__":
     stage.run()
 ```
 
-Run `python frog_hop.py` and click the frog. Try changing “Boing!” to your own
-words. You can also run `plocks art`, pick a character, and paste its code
-where you see `characters.frog()`.
+Run `python frog_hop.py` and click the frog. It switches to its jump picture
+in the air and returns to its usual picture when it lands. That is what the
+two `set_image` lines do.
+
+Change “Boing!” to your own words, or try `pose="celebrate"` in place of
+`pose="jump"`. To use another character, choose one with poses and change
+`frog()` to its name on all three lines.
+[See all character poses](../art/library.md#character-poses)
 
 The frog starts in the middle. The first glide says “go up 60 pixels from
 here.” The second says “go down 60 pixels from there.” To make a bigger hop,

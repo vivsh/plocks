@@ -13,6 +13,7 @@ import pytest
 from plocks import Image, MouseButton, Sprite, Stage, TileMap
 from plocks._runtime import advance, close
 from plocks.art import characters, items, scenery, tiles
+from plocks.art.characters import _POSES, _STILL_CHARACTERS, _Pose
 from plocks.cli import main
 
 
@@ -28,6 +29,50 @@ def test_catalog_contains_playable_images(tmp_path: Path, monkeypatch: pytest.Mo
             if collection is characters:
                 assert image.anchor == (image.width / 2, image.height)
     assert (items.plocks_logo().width, items.plocks_logo().height) == (48, 48)
+
+
+def test_living_character_poses_share_a_canvas_and_anchor() -> None:
+    assert len(_POSES) == 8
+    living = set(characters.__all__) - set(_STILL_CHARACTERS)
+    assert len(living) == 38
+    for name in living:
+        load_pose = getattr(characters, name)
+        idle: Image = load_pose()
+        images = set()
+        for pose in _POSES:
+            image: Image = load_pose(pose=pose)
+            pixels = image.to_pillow()
+            assert pixels.getbbox()
+            if pose != "idle":
+                assert pixels.getchannel("A").getextrema()[0] == 0, (name, pose)
+            assert (image.width, image.height) == (idle.width, idle.height)
+            assert image.anchor == idle.anchor
+            images.add(pixels.tobytes())
+        assert len(images) == 8
+    with pytest.raises(ValueError, match="Choose a pose"):
+        characters.frog(pose=cast(_Pose, "wave"))
+
+
+def test_gallery_copies_a_pose_and_returns_to_characters(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    copied: list[str] = []
+    events = iter(
+        (
+            pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(401, 187)),
+            pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(280, 488)),
+            pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(608, 185)),
+            pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN),
+            pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE),
+            pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN),
+            pygame.event.Event(pygame.QUIT),
+        )
+    )
+    monkeypatch.setattr(sys, "argv", ["plocks", "art"])
+    monkeypatch.setattr(pygame.event, "wait", lambda: next(events))
+    monkeypatch.setattr(pygame.scrap, "put_text", copied.append)
+    assert main() == 0
+    assert copied == ['characters.frog(pose="jump")', "characters.frog()"]
 
 
 def test_gallery_selects_and_copies_from_multiple_pages(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -92,8 +137,12 @@ def test_first_game_hops_on_click_from_an_empty_folder(
         for tick in range(1, 14):
             advance(stage, tick / 60)
         assert frog.y > start_y + 25
+        assert (
+            frog.image.to_pillow().tobytes() == characters.frog(pose="jump").to_pillow().tobytes()
+        )
         for tick in range(14, 50):
             advance(stage, tick / 60)
         assert frog.y == pytest.approx(start_y)
+        assert frog.image.to_pillow().tobytes() == characters.frog().to_pillow().tobytes()
     finally:
         close(stage)

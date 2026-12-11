@@ -60,8 +60,10 @@ frog = Sprite(characters.frog())
 stage.add(frog)
 
 hop = frog.sequence()
+hop.set_image(characters.frog(pose="jump"))
 hop.glide_by(y=60, seconds=0.3)
 hop.glide_by(y=-60, seconds=0.3)
+hop.set_image(characters.frog())
 hop.say("Boing!", seconds=0.7)
 frog.on_click(hop)
 
@@ -69,9 +71,9 @@ if __name__ == "__main__":
     stage.run()
 ```
 
-Run `python frog_hop.py` and click the frog. It hops and says “Boing!”
-Try changing the word in the speech bubble or swapping the frog for
-`characters.robot()`. Save the file and run it again.
+Run `python frog_hop.py` and click the frog. It changes to its jump pose,
+lands, and says “Boing!” Try changing the words or using `pose="celebrate"`
+in place of `pose="jump"`. Save the file and run it again.
 [Make the hop bigger and add a floor](docs/start/from-scratch.md)
 
 ## Scratch and Plocks
@@ -104,8 +106,8 @@ second brings it back down.
 <img src="src/plocks/art/_pictures/scenery/tree.png" alt="Tree" height="48">
 </p>
 
-See all **168 pictures** with the Python code for each one. The gallery groups
-them into characters, items, tiles, and scenery. [Browse the full art gallery](docs/art/library.md)
+Choose from characters, items, tiles, and scenery. Living characters have
+eight poses each, with Python code for every picture. [Browse the full art gallery](docs/art/library.md)
 
 Run `plocks art` to browse offline and copy code into your game. To draw your
 own characters or paint a level, try the [Pixelorama and Tiled lessons](docs/art/index.md).
