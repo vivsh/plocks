@@ -48,17 +48,32 @@ def _copy_actor(source: Actor) -> Actor:
         state is source.state or type(state) is not type(source.state)
     ):
         raise TypeError("Copying actor state must produce a distinct instance of the same type")
+    transform = source._transform
+    settings = transform if isinstance(transform, Body) else source
     target: Actor
     if isinstance(source, Sprite):
         target = cast(
             Sprite[object],
-            Sprite(source.image, body_type=source.body_type, one_way=source.one_way),
+            Sprite(
+                source.image,
+                body_type=source.body_type,
+                one_way=source.one_way,
+                projectile=settings._projectile,
+                collision_group=settings._collision_group,
+                collides_with=settings._collides_with,
+            ),
         )
     else:
         target = cast(
             Puppet[object],
             Puppet(
-                source.skeleton, parts=source.parts, pose=source.pose, body_type=source.body_type
+                source.skeleton,
+                parts=source.parts,
+                pose=source.pose,
+                body_type=source.body_type,
+                projectile=settings._projectile,
+                collision_group=settings._collision_group,
+                collides_with=settings._collides_with,
             ),
         )
     target.position = source.position
@@ -86,9 +101,6 @@ def _copy_physics(source: Actor, target: Actor) -> None:
     after.drag = before.drag
     after.bounce = before.bounce
     after.sensor = before.sensor
-    after.collision_group = before.collision_group
-    after.collides_with = before.collides_with
-    after.projectile = before.projectile
     if source.body_type is BodyType.DYNAMIC:
         after.mass = before.mass
         after.rotation_locked = before.rotation_locked
@@ -132,7 +144,7 @@ def _inherit(stage: Stage, source: Actor, target: Actor) -> None:
         callbacks.extend(
             inherited(handler) for handler in tuple(callbacks) if handler.actor is source
         )
-    if len(stage._hit_handlers) + sum(h.actor is source for h in stage._hit_handlers) > 1024:
+    if len(stage._hit_handlers) + sum(h.actor is source for h, _ in stage._hit_handlers) > 1024:
         raise StageError("A stage supports at most 1024 hit handlers")
     if (
         len(stage._clone_end_handlers) + sum(h.actor is source for h in stage._clone_end_handlers)
@@ -143,7 +155,7 @@ def _inherit(stage: Stage, source: Actor, target: Actor) -> None:
         inherited(h) for h in tuple(stage._clone_end_handlers) if h.actor is source
     )
     stage._hit_handlers.extend(
-        inherited(h) for h in tuple(stage._hit_handlers) if h.actor is source
+        (inherited(h), groups) for h, groups in tuple(stage._hit_handlers) if h.actor is source
     )
     stage._clone_handlers.extend(
         inherited(handler) for handler in tuple(stage._clone_handlers) if handler.actor is source
@@ -217,7 +229,9 @@ def _forget(stage: Stage, actor: Actor) -> None:
     detach_edges(stage, actor)
     _prune(stage._gamepad_handlers, lambda binding: binding.handler.actor is not actor)
     _prune(stage._gamepad_up_handlers, lambda handler: handler.actor is not actor)
-    stage._hit_handlers[:] = [h for h in stage._hit_handlers if h.actor is not actor]
+    stage._hit_handlers[:] = [
+        (h, groups) for h, groups in stage._hit_handlers if h.actor is not actor
+    ]
     _prune(stage._clicks, lambda handler: handler.actor is not actor)
     _prune(stage._message_handlers, lambda handler: handler.actor is not actor)
     stage._starts[:] = [handler for handler in stage._starts if handler.actor is not actor]

@@ -81,7 +81,7 @@ Connected machines should already be inside before you enable the limit.
 
 `on_edge(...)` tells you **when** a side is reached. `keep_inside(...)` prevents
 leaving. Edge events still check the picture, and private physics boundaries do
-not produce `on_hit` events or appear in ray casts. Use real wall sprites when
+not produce `on_collision` events or appear in ray casts. Use real wall sprites when
 you want walls with their own hit events, friction or bounce.
 
 ## Ask a question right now

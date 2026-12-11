@@ -149,15 +149,14 @@ def test_filter_validation_and_clone_shape_preservation(arena: Stage) -> None:
 def test_fast_cloned_projectile_hits_thin_tile_then_reclones(arena: Stage) -> None:
     from plocks import Collision, Event
 
-    template = Sprite(Image.rectangle(10, 10), y=1000, body_type=BodyType.KINEMATIC)
+    template = Sprite(Image.rectangle(10, 10), y=1000, projectile=True, collides_with="terrain")
     wall = TileMap(["#"], {"#": template.image}, tile_size=(2, 100), solid={"#"}, x=50, y=50)
     arena.add(template)
     arena.add(wall)
-    template.body.projectile = True
     assert template.body.sensor
     results: list[Collision] = []
 
-    @template.on_hit
+    @template.on_collision(groups="terrain")
     def hit(event: Event[Sprite, Collision]) -> None:
         assert event.target.x == pytest.approx(45)
         results.append(event.data)
@@ -190,7 +189,7 @@ def test_projectile_filters_stop_once_and_relaunch(arena: Stage) -> None:
     bullet.body.projectile = True
     targets: list[object] = []
 
-    @bullet.on_hit
+    @bullet.on_collision
     def hit(event: Event[Sprite, Collision]) -> None:
         targets.append(event.data.target)
 
@@ -220,7 +219,7 @@ def test_projectile_relative_translation_crosses_between_samples(arena: Stage) -
     bullet.body.projectile = True
     targets: list[object] = []
 
-    @bullet.on_hit
+    @bullet.on_collision
     def hit(event: Event[Sprite, Collision]) -> None:
         targets.append(event.data.target)
 
@@ -259,7 +258,7 @@ def test_projectile_respects_one_way_top(arena: Stage) -> None:
     bullet.body.projectile = True
     hits: list[Collision] = []
 
-    @bullet.on_hit
+    @bullet.on_collision
     def hit(event: Event[Sprite, Collision]) -> None:
         hits.append(event.data)
 
@@ -276,15 +275,16 @@ def test_puppet_projectile_inherits_typed_hit_and_origin(arena: Stage) -> None:
     from plocks import Collision, Event, Joint, Skeleton
 
     skeleton = Skeleton({"root": Joint(parent=None)})
-    bullet = Puppet(skeleton, parts={"root": Image.rectangle(4, 4)}, body_type=BodyType.KINEMATIC)
+    bullet = Puppet(
+        skeleton, parts={"root": Image.rectangle(4, 4)}, projectile=True, collides_with="enemy"
+    )
     bullet.position = (0, 1000)
-    enemy = Sprite(Image.rectangle(2, 30), x=40, body_type=BodyType.STATIC)
+    enemy = Sprite(Image.rectangle(2, 30), x=40, body_type=BodyType.STATIC, collision_group="enemy")
     arena.add(bullet)
     arena.add(enemy)
-    bullet.body.projectile = True
     results: list[Puppet] = []
 
-    @bullet.on_hit
+    @bullet.on_collision(groups=["enemy", "terrain"])
     def hit(event: Event[Puppet, Collision]) -> None:
         assert event.data.target is enemy
         results.append(event.target)
@@ -297,3 +297,82 @@ def test_puppet_projectile_inherits_typed_hit_and_origin(arena: Stage) -> None:
     assert results == [clone]
     assert bullet.clone_count == arena.clone_count == 0
     assert bullet._stage is arena
+
+
+def test_constructor_filters_and_projectile_restore_on_reattachment(arena: Stage) -> None:
+    names = ["enemy"]
+    actor = Sprite(Image.circle(5), projectile=True, collision_group="shot", collides_with=names)
+    names.clear()
+    arena.add(actor)
+    assert actor.body_type is BodyType.KINEMATIC and actor.body.sensor
+    assert actor.body.collides_with == frozenset({"enemy"})
+    with pytest.warns(DeprecationWarning, match="collision_group"):
+        actor.body.collision_group = "friendly"
+    with pytest.warns(DeprecationWarning, match="collides_with"):
+        actor.body.collides_with = set()
+    with pytest.warns(DeprecationWarning, match="projectile"):
+        actor.body.projectile = False
+
+    clone = actor.clone()
+    assert clone.body.collision_group == "friendly" and clone.body.collides_with == frozenset()
+    assert not clone.body.projectile and clone.body.sensor
+    arena.remove(actor)
+    with pytest.raises(PhysicsError):
+        actor.body_type = BodyType.STATIC
+    arena.add(actor)
+    assert actor.body.collision_group == "shot" and actor.body.collides_with == frozenset({"enemy"})
+    assert actor.body.projectile and actor.body.sensor
+    with pytest.raises(PhysicsError):
+        Sprite(actor.image, body_type=BodyType.DYNAMIC, projectile=True)
+    with pytest.raises(ValueError):
+        Sprite(actor.image, projectile=True, one_way=True)
+
+
+def test_spinning_projectile_and_handler_groups(arena: Stage) -> None:
+    from plocks import Box, Circle, Collision, Event
+
+    bullet = Sprite(Image.circle(3), projectile=True, collides_with="enemy", collision_group="shot")
+    wall = Sprite(Image.rectangle(1, 30), x=80, body_type=BodyType.STATIC, collision_group="enemy")
+    arena.add(bullet)
+    arena.add(wall)
+    bullet.body.shape = Circle(3)
+    bullet.body.angular_velocity = 1080
+    for invalid in (Box(3, 3), Circle(3, center=(0, 1))):
+        with pytest.raises(PhysicsError, match="centered Circle"):
+            bullet.body.shape = invalid
+    with pytest.raises(PhysicsError, match="centered Circle"):
+        bullet.body.use_actor_shape()
+    assert bullet.body.shape == Circle(3) and not bullet.body.auto_shape
+    assert bullet.body.angular_velocity == pytest.approx(1080)
+
+    calls: list[str] = []
+    select = ["enemy", "terrain"]
+
+    @bullet.on_collision(groups=select)
+    def hit(event: Event[Sprite, Collision]) -> None:
+        assert event.data.target is wall
+        calls.append("enemy")
+
+    @bullet.on_collision(groups="friend")
+    def friendly(event: Event[Sprite, Collision]) -> None:
+        calls.append("friend")
+
+    @bullet.on_collision(groups=[])
+    def skipped(event: Event[Sprite, Collision]) -> None:
+        calls.append("empty")
+
+    @wall.on_collision(groups="shot")
+    def struck(event: Event[Sprite, Collision]) -> None:
+        assert event.data.target is bullet
+        calls.append("shot")
+
+    select.clear()
+    bullet.body.velocity = (12000, 0)
+    tick(arena, 2)
+    assert calls == ["enemy", "shot"]
+    assert bullet.x == pytest.approx(76.5) and bullet.body.velocity == (0, 0)
+    assert bullet.direction == pytest.approx(126)
+    bullet.body.angular_velocity = 0
+    bullet.body.shape = Circle(3, center=(1, 0))
+    with pytest.raises(PhysicsError, match="centered Circle"):
+        bullet.body.angular_velocity = 1080

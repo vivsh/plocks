@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from enum import Enum
 from math import degrees, inf, radians
 from typing import TYPE_CHECKING, Self
+from warnings import warn
 
 from .actions import Action
 from .errors import PhysicsError
@@ -36,6 +37,18 @@ class BodyType(Enum):
     NONE = "none"
 
 
+def _body_role(body_type: BodyType | None, projectile: bool) -> BodyType:
+    if not isinstance(projectile, bool):
+        raise TypeError("projectile must be bool")
+    if body_type is None:
+        return BodyType.KINEMATIC if projectile else BodyType.DYNAMIC
+    if not isinstance(body_type, BodyType):
+        raise TypeError("Use a BodyType value")
+    if projectile and body_type is not BodyType.KINEMATIC:
+        raise PhysicsError("Projectile mode requires a kinematic body")
+    return body_type
+
+
 @dataclass(frozen=True, slots=True)
 class Box:
     """Fixed actor-local collision box, in unscaled pixels, centered at center."""
@@ -60,6 +73,11 @@ class Circle:
     def __post_init__(self) -> None:
         _positive(self.radius, "radius")
         object.__setattr__(self, "center", _point(self.center, "center"))
+
+
+def _check_projectile_spin(shape: Box | Circle) -> None:
+    if not isinstance(shape, Circle) or shape.center != (0, 0):
+        raise PhysicsError("A spinning projectile requires a centered Circle collider")
 
 
 class Physics:
@@ -366,12 +384,17 @@ class Body:
 
     @property
     def collision_group(self) -> str:
-        """Named team/category for this body; default 'default'. Tiles use 'terrain'."""
+        """Read the live group. Set collision_group in the actor constructor; tiles use 'terrain'."""
         _native(self)
         return self._collision_group
 
     @collision_group.setter
     def collision_group(self, value: str) -> None:
+        warn(
+            "Set collision_group in the Sprite or Puppet constructor",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         from ._combat import _group, _wake
 
         value = _group(value)
@@ -383,7 +406,7 @@ class Body:
     def collides_with(self) -> frozenset[str] | None:
         """Accepted group names; None accepts all. Both bodies must accept the pair.
 
-        Assign an iterable of names, or None. This affects physical contacts,
+        Set collides_with in the actor constructor. This affects physical contacts,
         body casts and projectile hits; visual touching/on_touch are unchanged.
         """
         _native(self)
@@ -391,6 +414,11 @@ class Body:
 
     @collides_with.setter
     def collides_with(self, value: Iterable[str] | None) -> None:
+        warn(
+            "Set collides_with in the Sprite or Puppet constructor",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         from ._combat import _group, _wake
 
         if isinstance(value, str):
@@ -402,24 +430,27 @@ class Body:
 
     @property
     def projectile(self) -> bool:
-        """Opt-in swept hits for straight kinematic bullets; default False.
+        """Whether this body uses swept hits. Set projectile=True in the actor constructor.
 
         Enabling also enables sensor mode. A blocking impact stops the bullet;
-        sensor crossings notify without stopping. Both use on_hit. Your callback
-        chooses damage/removal. Disabling leaves sensor mode enabled. Rotation
-        and physical links are unsupported.
+        sensor crossings notify without stopping. Both use on_collision. Your callback
+        chooses damage/removal. Disabling leaves sensor mode enabled. Only a centered
+        Circle collider can spin. Projectile bodies cannot have physical links.
         """
         _native(self)
         return self._projectile
 
     @projectile.setter
     def projectile(self, value: bool) -> None:
+        warn("Set projectile in the Sprite or Puppet constructor", DeprecationWarning, stacklevel=2)
         if not isinstance(value, bool):
             raise TypeError("projectile must be bool")
         _native(self)
         if value:
-            if self.body_type is not BodyType.KINEMATIC or self.angular_velocity != 0:
-                raise PhysicsError("Projectile mode requires a nonrotating kinematic body")
+            if self.body_type is not BodyType.KINEMATIC:
+                raise PhysicsError("Projectile mode requires a kinematic body")
+            if self.angular_velocity:
+                _check_projectile_spin(self._shape)
             if any(
                 self._actor is end for link in self._world._connections for end in link._endpoints
             ):
@@ -437,7 +468,7 @@ class Body:
         value = _number(value, "angular_velocity")
         native = _native(self)
         if self._projectile and value:
-            raise PhysicsError("Projectile bodies cannot rotate during flight")
+            _check_projectile_spin(self._shape)
         if self.body_type is BodyType.STATIC or self.rotation_locked:
             raise PhysicsError("Angular velocity requires an unlocked moving body")
         from ._physics import _one_way
@@ -606,7 +637,7 @@ class Body:
     def touching(self, other: Body | TileMap) -> bool:
         """Test current solver contacts; sensors/non-solver pairs are excluded.
 
-        actor.touching checks visual overlap. on_hit also reports exact sensor
+        actor.touching checks visual overlap. on_collision also reports exact sensor
         and kinematic/static contact, which may have no solver response.
         """
         from ._physics import _touching

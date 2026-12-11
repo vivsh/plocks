@@ -60,7 +60,7 @@ flash = (
     .animate_effect(Effect.BRIGHTNESS, to=70, seconds=0.05)
     .animate_effect(Effect.BRIGHTNESS, to=0, seconds=0.2)
 )
-hero.on_hit(flash)
+hero.on_collision(flash)
 ```
 
 Use that last line in a game with physics to flash when the hero bumps something.

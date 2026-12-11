@@ -28,7 +28,7 @@ def test_falling_actor_cannot_be_driven_into_solid_wall(movement: str) -> None:
         else:
             body.velocity = (-200, 0)
 
-    @hero.on_hit
+    @hero.on_collision
     def hit(event: Event[Sprite, Collision]) -> None:
         hits.append(event.data)
 
@@ -114,7 +114,7 @@ def test_swept_projectile_does_not_increase_solid_only_substep_count() -> None:
     bullet.body.velocity = (12000, 0)
     hits: list[Collision] = []
 
-    @bullet.on_hit
+    @bullet.on_collision
     def hit(event: Event[Sprite, Collision]) -> None:
         hits.append(event.data)
 
@@ -360,7 +360,7 @@ def test_fast_projectile_still_hits_moving_dynamic_target_in_solid_world() -> No
     bullet.body.velocity = (12000, 0)
     hits: list[Collision] = []
 
-    @bullet.on_hit
+    @bullet.on_collision
     def hit(event: Event[Sprite, Collision]) -> None:
         hits.append(event.data)
 

@@ -34,17 +34,16 @@ world = TileMap(
 )
 stage.add(world)
 
-tank = Sprite(Image.rectangle(20, 20, color="#4ec2e8"), body_type=BodyType.KINEMATIC)
+tank = Sprite(
+    Image.rectangle(20, 20, color="#4ec2e8"), body_type=BodyType.KINEMATIC, collision_group="player"
+)
 tank.position = world.cell_center(row=5, column=2)
 stage.add(tank)
-tank.body.collision_group = "player"
 
 # A hidden original supplies copies. Projectile mode handles fast impacts.
-bullet = Sprite(Image.circle(3, color="#ffdc68"), y=1000, body_type=BodyType.KINEMATIC)
+bullet = Sprite(Image.circle(3, color="#ffdc68"), y=1000, projectile=True, collides_with="terrain")
 bullet.visible = False
 stage.add(bullet)
-bullet.body.projectile = True
-bullet.body.collides_with = {"terrain"}
 heading = {
     GamepadButton.UP: 0,
     GamepadButton.RIGHT: 90,
@@ -81,7 +80,7 @@ def launch(event: Event[Sprite, None]) -> None:
     copy.remove_after(seconds=2)
 
 
-@bullet.on_hit
+@bullet.on_collision(groups="terrain")
 def hit(event: Event[Sprite, Collision]) -> None:
     # Tile hits name the exact row and column. None makes that cell empty.
     cell = event.data.cell

@@ -419,7 +419,7 @@ def test_physical_contact_is_not_created_by_an_arbitrary_rectangle() -> None:
     hits: list[object] = []
     from plocks import Collision
 
-    @hero.on_hit
+    @hero.on_collision
     def hit(event: Event[Sprite, Collision]) -> None:
         hits.append(event.data)
 

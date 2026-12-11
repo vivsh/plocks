@@ -17,7 +17,7 @@ To edit: `plocks examples railgun --copy-to my-railgun`, then run
 - `raycast()` finds the first object along the aim line. The firing function applies damage.
 - Three thin image sprites make the blue glow and white core. `remove_after()` ends the flash.
 - Beams use `BodyType.NONE`, so they stay out of physics and future ray queries.
-- `on_hit` handles real hero/wall/robot body contact using `Event[Sprite, Collision]`.
+- `on_collision` handles real hero/wall/robot body contact using `Event[Sprite, Collision]`.
 - A brief brightness animation flashes the hero on contact; it does not change damage.
 - `on_touch(other)` remains a visual-overlap trigger. A ray query emits no collision event.
 

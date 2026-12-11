@@ -23,7 +23,7 @@ from .motion import (
     _mirrored,
     _visual_direction,
 )
-from .physics import Body, BodyType
+from .physics import Body, BodyType, _body_role
 from .queries import CastIgnore
 from .state import _new_state, _State_co
 
@@ -57,6 +57,9 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         scale: Image size multiplier; 1 keeps the original size.
         visible: Whether to draw the sprite.
         layer: Drawing order; larger numbers appear in front.
+        projectile: Sweep for impacts during motion. Selects a kinematic body by default.
+        collision_group: This actor's physical group name.
+        collides_with: One group name or a collection of names. Omit to allow all.
         body_type: How the sprite behaves when stage physics is enabled.
         one_way: Make a static or kinematic platform solid from above only.
         state: A dataclass type for this sprite's state, if needed.
@@ -65,10 +68,13 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
     __slots__ = (
         "_bubble",
         "_clone_source",
+        "_collides_with",
+        "_collision_group",
         "_effects",
         "_layer",
         "_movement_bounds",
         "_one_way",
+        "_projectile",
         "_rotation_style",
         "_scale",
         "_stage",
@@ -89,7 +95,10 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         scale: float = 1,
         visible: bool = True,
         layer: int = 0,
-        body_type: BodyType = BodyType.DYNAMIC,
+        body_type: BodyType | None = None,
+        projectile: bool = False,
+        collision_group: str = "default",
+        collides_with: str | Iterable[str] | None = None,
         one_way: bool = False,
         state: None = None,
     ) -> None: ...
@@ -104,7 +113,10 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         scale: float = 1,
         visible: bool = True,
         layer: int = 0,
-        body_type: BodyType = BodyType.DYNAMIC,
+        body_type: BodyType | None = None,
+        projectile: bool = False,
+        collision_group: str = "default",
+        collides_with: str | Iterable[str] | None = None,
         one_way: bool = False,
         state: type[_State_co],
     ) -> None: ...
@@ -118,16 +130,27 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         scale: float = 1,
         visible: bool = True,
         layer: int = 0,
-        body_type: BodyType = BodyType.DYNAMIC,
+        body_type: BodyType | None = None,
+        projectile: bool = False,
+        collision_group: str = "default",
+        collides_with: str | Iterable[str] | None = None,
         one_way: bool = False,
         state: type[object] | None = None,
     ) -> None:
+        from ._combat import _group, _groups
+
+        body_type = _body_role(body_type, projectile)
+        self._projectile = projectile
+        self._collision_group = _group(collision_group)
+        self._collides_with = _groups(collides_with)
         self._state: _State_co = cast(_State_co, _new_state(state))
         self._transform: _Placement | Body = _Placement(
             (_number(x, "x"), _number(y, "y")), _number(direction, "direction") % 360, body_type
         )
         if not isinstance(one_way, bool):
             raise TypeError("one_way must be bool")
+        if one_way and projectile:
+            raise ValueError("A one-way platform cannot be a projectile")
         if one_way and body_type not in (BodyType.STATIC, BodyType.KINEMATIC):
             raise ValueError("A one-way platform must be static or kinematic")
         if one_way and self._transform.direction != 90:
@@ -137,8 +160,6 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         self._visible = visible
         self._layer = _integer(layer, "layer")
         self._visual: Image | _ImageRun = _image(source)
-        if not isinstance(body_type, BodyType):
-            raise TypeError("Use a BodyType value")
         self._movement_bounds: Bounds | None = None
         self._stage: Stage | None = None
         self._rotation_style = RotationStyle.ALL_AROUND
@@ -268,6 +289,7 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
             raise PhysicsError("Change body_type only while detached")
         if self.one_way and value not in (BodyType.STATIC, BodyType.KINEMATIC):
             raise ValueError("A one-way platform must be static or kinematic")
+        _body_role(value, self._projectile)
         self._transform = _Placement(self.position, self.direction, value)
 
     @property
@@ -537,29 +559,44 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         return _bind(self, bounds, script, when_busy)
 
     @overload
-    def on_hit(
-        self, work: Callable[[Event[Self, Collision]], _R], *, when_busy: WhenBusy = WhenBusy.IGNORE
+    def on_collision(
+        self,
+        work: Callable[[Event[Self, Collision]], _R],
+        *,
+        groups: str | Iterable[str] | None = None,
+        when_busy: WhenBusy = WhenBusy.IGNORE,
     ) -> Callable[[Event[Self, Collision]], _R]: ...
     @overload
-    def on_hit(
-        self, work: Script[Sprite] | Script[Actor], *, when_busy: WhenBusy = WhenBusy.IGNORE
+    def on_collision(
+        self,
+        work: Script[Sprite] | Script[Actor],
+        *,
+        groups: str | Iterable[str] | None = None,
+        when_busy: WhenBusy = WhenBusy.IGNORE,
     ) -> None: ...
     @overload
-    def on_hit(
-        self, *, when_busy: WhenBusy = WhenBusy.IGNORE
+    def on_collision(
+        self, *, groups: str | Iterable[str] | None = None, when_busy: WhenBusy = WhenBusy.IGNORE
     ) -> Callable[
         [Callable[[Event[Self, Collision]], _R]], Callable[[Event[Self, Collision]], _R]
     ]: ...
-    def on_hit(self, work: object = None, *, when_busy: WhenBusy = WhenBusy.IGNORE) -> object:
+    def on_collision(
+        self,
+        work: object = None,
+        *,
+        groups: str | Iterable[str] | None = None,
+        when_busy: WhenBusy = WhenBusy.IGNORE,
+    ) -> object:
         """Handle the beginning of physical shape contact; event.data is Collision.
 
-        Works with bodies and terrain, including sensor overlap. Filters apply;
+        groups selects the other body's group or "terrain" for tiles. Pass one name
+        or an iterable. Omit to receive all eligible contacts, including sensors;
         persistent contact does not repeat until separation. Physics controls the
         response. Projectile mode adds swept detection. on_touch stays visual.
         """
         from ._collisions import _bind
 
-        return _bind(self, work, when_busy)
+        return _bind(self, work, when_busy, groups)
 
     @overload
     def on_touch(

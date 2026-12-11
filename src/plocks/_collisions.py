@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
 from .errors import StageError
@@ -14,7 +15,7 @@ if TYPE_CHECKING:
     import pymunk
 
     from ._commands import Actor
-    from ._scripts import WhenBusy
+    from ._scripts import WhenBusy, _Handler
     from .stage import Stage
 
 _MAX_CONTACTS = 8192
@@ -32,13 +33,26 @@ def _supported(platform: pymunk.Shape, actor: pymunk.Shape, slop: float) -> bool
     return float(relative.y) <= 1
 
 
-def _allowed(world: Physics, mine: pymunk.Shape, other: pymunk.Shape, native: bool) -> bool:
+def _allowed(
+    world: Physics,
+    mine: pymunk.Shape,
+    other: pymunk.Shape,
+    native: bool,
+    owners: dict[pymunk.Body, CastTarget],
+) -> bool:
     """Borrow current filters, linked-pair rules and one-way acceptance."""
-    from ._combat import _pair
+    from ._combat import _groups_allow
     from ._physics import _ONE_WAY, _space
+    from .tiling import TileMap
 
     a, b = mine.body, other.body
-    if a is None or b is None or a is b or not _pair(world, a, b):
+    if a is None or b is None or a is b:
+        return False
+    source, target = owners.get(a), owners.get(b)
+    # Private containment walls have no public collision target.
+    if source is None or isinstance(source, TileMap) or target is None:
+        return False
+    if not _groups_allow(source.body, None if isinstance(target, TileMap) else target.body):
         return False
     for link in world._connections:
         bodies = tuple(
@@ -137,13 +151,13 @@ def _actor_contacts(
     if failures:
         raise failures[0]
     for native_mine, native_other, contact_point, contact_normal in raw:
-        if _allowed(world, native_mine, native_other, True):
+        if _allowed(world, native_mine, native_other, True, owners):
             record(native_other, contact_point, contact_normal)
     for mine in body.shapes:
         mine.cache_bb()
         for hit in _space(world).shape_query(mine):
             other = hit.shape
-            if other is None or not _allowed(world, mine, other, False):
+            if other is None or not _allowed(world, mine, other, False, owners):
                 continue
             contact = hit.contact_point_set
             if not contact.points:
@@ -160,7 +174,7 @@ def _actor_contacts(
         for candidate in _space(world).bb_query(mine.cache_bb(), mine.filter):
             if not isinstance(mine, pymunk.Circle) and not isinstance(candidate, pymunk.Circle):
                 continue
-            if not _allowed(world, mine, candidate, False):
+            if not _allowed(world, mine, candidate, False, owners):
                 continue
             tangent = _tangent(mine, candidate)
             if tangent is not None:
@@ -183,7 +197,7 @@ def _contacts(stage: Stage) -> dict[tuple[Actor, CastTarget], Collision]:
             if terrain.native is not None
         }
     )
-    receivers = tuple(dict.fromkeys(h.actor for h in stage._hit_handlers if h.actor is not None))
+    receivers = tuple(dict.fromkeys(h.actor for h, _ in stage._hit_handlers if h.actor is not None))
     result: dict[tuple[Actor, CastTarget], Collision] = {}
     for actor in receivers:
         if actor._stage is stage and isinstance(actor._transform, Body):
@@ -202,7 +216,7 @@ def _sample(
 
     previous = stage._hit_contacts
     current = _contacts(stage)
-    registered = {h.actor for h in stage._hit_handlers}
+    registered: set[Actor | None] = {h.actor for h, _ in stage._hit_handlers} if swept else set()
     events = {key: collision for key, collision in current.items() if key not in previous}
     for body, collision in swept:
         actor, target = body._actor, collision.target
@@ -215,7 +229,7 @@ def _sample(
             if blocking or key not in previous:
                 nx, ny = collision.normal
                 events[key] = Collision(actor, collision.point, (-nx, -ny), None)
-    order = {obj: index for index, obj in enumerate(stage._members)}
+    order = {obj: index for index, obj in enumerate(stage._members)} if events else {}
     output = tuple(
         (actor, events[actor, other])
         for actor, other in sorted(events, key=lambda pair: (order[pair[0]], order[pair[1]]))
@@ -231,16 +245,31 @@ def _sample(
 def _dispatch(stage: Stage, impacts: tuple[tuple[Actor, Collision], ...]) -> None:
     """Deliver after stepping; callbacks may safely remove either collision owner."""
     from ._scripts import _trigger
+    from .tiling import TileMap
 
-    handlers = tuple(stage._hit_handlers)
+    if not impacts:
+        return
+    handlers: dict[Actor, list[tuple[_Handler, frozenset[str] | None]]] = {}
+    for handler, groups in stage._hit_handlers:
+        if handler.actor is not None:
+            handlers.setdefault(handler.actor, []).append((handler, groups))
     for actor, collision in impacts:
-        for handler in handlers:
+        target = collision.target
+        if target._stage is not stage:
+            continue
+        if isinstance(target, TileMap):
+            other_group = "terrain"
+        elif isinstance(target._transform, Body):
+            other_group = target._transform._collision_group
+        else:
+            continue
+        for handler, groups in handlers.get(actor, ()):
             if not stage.running or stage.paused:
                 return
             if (
-                handler.actor is actor
-                and actor._stage is stage
-                and collision.target._stage is stage
+                actor._stage is stage
+                and target._stage is stage
+                and (groups is None or other_group in groups)
             ):
                 _trigger(stage, handler, collision)
 
@@ -251,18 +280,20 @@ def _prune(stage: Stage, owner: CastTarget) -> None:
     }
 
 
-def _bind(actor: Actor, work: object, busy: WhenBusy) -> object:
+def _bind(actor: Actor, work: object, busy: WhenBusy, groups: Iterable[str] | None) -> object:
+    from ._combat import _groups
     from .scripts import Script
     from .stage import _attached, _work_handler
 
-    stage = _attached(actor)
-    if work is not None:
+    _attached(actor)
+    selected = _groups(groups)
+
+    def register(work: object) -> object:
+        stage = _attached(actor)
         if len(stage._hit_handlers) >= 1024:
             raise StageError("A stage supports at most 1024 hit handlers")
-        stage._hit_handlers.append(_work_handler(stage, actor, work, busy))
+        handler = _work_handler(stage, actor, work, busy)
+        stage._hit_handlers.append((handler, selected))
         return None if isinstance(work, Script) else work
 
-    def decorate(callback: object) -> object:
-        return _bind(actor, callback, busy)
-
-    return decorate
+    return register if work is None else register(work)

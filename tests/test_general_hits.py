@@ -31,7 +31,7 @@ def test_hero_contact_once_then_separate_and_rehit(arena: Stage) -> None:
     hero.body.rotation_locked = True
     hits: list[Collision] = []
 
-    @hero.on_hit
+    @hero.on_collision
     def bumped(event: Event[Sprite, Collision]) -> None:
         assert event.source is arena and event.target is hero
         hits.append(event.data)
@@ -57,11 +57,11 @@ def test_swept_clone_same_event_and_reverse_recipient(arena: Stage) -> None:
     impacts: list[Collision] = []
     reverse: list[Collision] = []
 
-    @original.on_hit
+    @original.on_collision
     def impact(event: Event[Sprite, Collision]) -> None:
         impacts.append(event.data)
 
-    @wall.on_hit
+    @wall.on_collision
     def contacted(event: Event[Sprite, Collision]) -> None:
         reverse.append(event.data)
 
@@ -89,7 +89,7 @@ def test_projectile_sweep_uses_current_shape_orientation_after_relaunch(arena: S
     shot.body.projectile = True
     hits: list[object] = []
 
-    @shot.on_hit
+    @shot.on_collision
     def record(event: Event[Sprite, Collision]) -> None:
         hits.append(event.data.target)
 
@@ -113,7 +113,7 @@ def test_resting_floor_and_tile_seam_is_one_owner_contact(arena: Stage) -> None:
     hero.body.friction = 0
     hits: list[Collision] = []
 
-    @hero.on_hit
+    @hero.on_collision
     def landed(event: Event[Sprite, Collision]) -> None:
         hits.append(event.data)
 
@@ -136,11 +136,11 @@ def test_all_physical_roles_edge_contact_both_receivers(
     a: list[Collision] = []
     b: list[Collision] = []
 
-    @first.on_hit
+    @first.on_collision
     def left(event: Event[Sprite, Collision]) -> None:
         a.append(event.data)
 
-    @second.on_hit
+    @second.on_collision
     def right(event: Event[Sprite, Collision]) -> None:
         b.append(event.data)
 
@@ -168,7 +168,7 @@ def test_visual_touch_stays_independent_from_physical_geometry_and_filters(arena
     def overlap(event: Event[Sprite, Sprite]) -> None:
         touches.append(event.data)
 
-    @hero.on_hit
+    @hero.on_collision
     def collision(event: Event[Sprite, Collision]) -> None:
         hits.append(event.data)
 
@@ -193,7 +193,7 @@ def test_sensor_contacts_notify_without_blocking_and_reenter(arena: Stage) -> No
     zone.body.sensor = True
     hits: list[Collision] = []
 
-    @hero.on_hit
+    @hero.on_collision
     def entered(event: Event[Sprite, Collision]) -> None:
         hits.append(event.data)
 
@@ -216,7 +216,7 @@ def test_fast_projectile_sensor_before_wall_not_behind_wall(arena: Stage) -> Non
     bullet.body.projectile = True
     hits: list[Collision] = []
 
-    @bullet.on_hit
+    @bullet.on_collision
     def impact(event: Event[Sprite, Collision]) -> None:
         hits.append(event.data)
 
@@ -242,7 +242,7 @@ def test_one_way_passes_underside_then_reports_landing(arena: Stage, tile: bool)
     hero.body.rotation_locked = True
     hits: list[Collision] = []
 
-    @hero.on_hit
+    @hero.on_collision
     def collision(event: Event[Sprite, Collision]) -> None:
         hits.append(event.data)
 
@@ -263,7 +263,7 @@ def test_noncolliding_link_ignores_contacts_until_enabled(arena: Stage) -> None:
     rope = arena.physics.rope(a, b, length=20, collide=False)
     hits: list[Collision] = []
 
-    @a.on_hit
+    @a.on_collision
     def hit(event: Event[Sprite, Collision]) -> None:
         hits.append(event.data)
 
@@ -281,12 +281,12 @@ def test_removal_pause_and_handler_snapshot(arena: Stage) -> None:
     arena.add(wall)
     events: list[str] = []
 
-    @hero.on_hit
+    @hero.on_collision
     def first(event: Event[Sprite, Collision]) -> None:
         events.append("first")
         wall.remove()
 
-    @hero.on_hit
+    @hero.on_collision
     def second(event: Event[Sprite, Collision]) -> None:
         events.append("second")
 
@@ -314,7 +314,7 @@ def test_clone_history_is_fresh_and_puppet_receiver(arena: Stage) -> None:
     original.body.collides_with = {"wall"}
     receivers: list[Puppet] = []
 
-    @original.on_hit
+    @original.on_collision
     def hit(event: Event[Puppet, Collision]) -> None:
         receivers.append(event.target)
 
@@ -341,7 +341,7 @@ def test_history_and_batch_limits_and_callback_errors(
     for obj in (hero, a, b):
         arena.add(obj)
 
-    @hero.on_hit
+    @hero.on_collision
     def hit(event: Event[Sprite, Collision]) -> None:
         raise LookupError("collision failure")
 
@@ -368,7 +368,7 @@ def test_sleeping_contact_and_shape_replacement_keep_episode(arena: Stage) -> No
     hero.body.rotation_locked = True
     hits: list[Collision] = []
 
-    @hero.on_hit
+    @hero.on_collision
     def hit(event: Event[Sprite, Collision]) -> None:
         hits.append(event.data)
 
@@ -392,10 +392,10 @@ def test_new_handler_snapshot_and_immutable_payload(arena: Stage) -> None:
     def later(event: Event[Sprite, Collision]) -> None:
         late.append(event.data)
 
-    @a.on_hit
+    @a.on_collision
     def hit(event: Event[Sprite, Collision]) -> None:
         observed.append(event.data)
-        a.on_hit(later)
+        a.on_collision(later)
 
     tick(arena, 4)
     assert len(observed) == 1 and not late
@@ -417,7 +417,7 @@ def test_callback_failure_in_driver_closes_everything() -> None:
     stage.add(b)
     body = a.body
 
-    @a.on_hit
+    @a.on_collision
     def failure(event: Event[Sprite, Collision]) -> None:
         raise LookupError("physical callback failed")
 
@@ -453,7 +453,7 @@ def test_circle_collider_uses_surface_point_not_picture_rectangle(arena: Stage) 
     hero.body.rotation_locked = True
     hits: list[Collision] = []
 
-    @hero.on_hit
+    @hero.on_collision
     def collision(event: Event[Sprite, Collision]) -> None:
         hits.append(event.data)
 
@@ -472,7 +472,7 @@ def test_pause_inside_hit_stops_remaining_batch_and_visual_phase(arena: Stage) -
     hit_events: list[object] = []
     touch_events: list[object] = []
 
-    @hero.on_hit
+    @hero.on_collision
     def hit(event: Event[Sprite, Collision]) -> None:
         hit_events.append(event.data.target)
         arena.pause()

@@ -473,7 +473,7 @@ def test_boundary_is_fixed_world_space_and_not_a_hit_or_cast_target() -> None:
     area = stage.world_bounds
     actor.keep_inside(area)
     hits: list[object] = []
-    actor.on_hit(lambda event: hits.append(event.data))
+    actor.on_collision(lambda event: hits.append(event.data))
     stage.camera = (1000, 1000)
     stage._state, stage._last_wall = "running", 0.0
     try:

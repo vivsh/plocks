@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from math import sqrt
 from typing import TYPE_CHECKING
 
@@ -88,6 +89,14 @@ def _group(value: str) -> str:
     return value
 
 
+def _groups(value: Iterable[str] | None) -> frozenset[str] | None:
+    if value is None:
+        return None
+    if isinstance(value, str):
+        return frozenset((_group(value),))
+    return frozenset(_group(name) for name in value)
+
+
 def _wake(world: Physics) -> None:
     for body in world._bodies:
         _native(body).activate()
@@ -102,6 +111,11 @@ def _pair(world: Physics, first: pymunk.Body, second: pymunk.Body) -> bool:
         return boundary
     a = next((body for body in world._bodies if body._native is first), None)
     b = next((body for body in world._bodies if body._native is second), None)
+    return _groups_allow(a, b)
+
+
+def _groups_allow(a: Body | None, b: Body | None) -> bool:
+    """Apply both owners' named filters, using the terrain group for a tile map."""
     ag, bg = (
         ("terrain" if a is None else a._collision_group),
         ("terrain" if b is None else b._collision_group),

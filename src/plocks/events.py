@@ -46,7 +46,7 @@ class Event(Generic[_R_co, _D_co]):  # noqa: UP046 -- explicit receiver and payl
 class Collision:
     """One physical contact: the other owner, world contact point and outward normal.
 
-    Used as on_hit Event.data. target is the other Sprite/Puppet/TileMap; the
+    Used as on_collision Event.data. target is the other Sprite/Puppet/TileMap; the
     Event.target is the receiving actor. normal points out of the other surface
     towards the receiver. cell is (row, column) for a tile, otherwise None.
     Values are immutable snapshots; later motion or edits do not update them.

@@ -13,12 +13,12 @@ Blast the top bricks, then zap the robots behind them!
 
 ## Did my body hit something?
 
-On a `Stage(physics=True)`, `on_hit` notices physical shape contact:
+On a `Stage(physics=True)`, `on_collision` notices physical shape contact:
 
 ```python
 from plocks import Collision, Event, Sprite
 
-@hero.on_hit
+@hero.on_collision
 def bumped(event: Event[Sprite, Collision]) -> None:
     other = event.data.target
     print("Bumped into", other)
@@ -89,7 +89,7 @@ python my-railgun/main.py
 ```
 
 A ray is a query: your firing function applies damage from its result. It doesn't
-call `on_hit` automatically. A flying bullet instead uses `body.projectile = True`
+call `on_collision` automatically. A flying bullet uses `Sprite(image, projectile=True)`
 for swept physical hits, including thin walls between ticks. Sensor crossings
 notify without stopping the bullet; blocking surfaces stop it.
 

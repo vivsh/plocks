@@ -215,7 +215,7 @@ def test_repeated_new_levels_have_fresh_tiles_and_collision_events() -> None:
     hero.body.rotation_locked = True
     hits: list[Collision] = []
 
-    @hero.on_hit
+    @hero.on_collision
     def hit(event: Event[Sprite, Collision]) -> None:
         hits.append(event.data)
 

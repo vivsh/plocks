@@ -35,7 +35,7 @@ from .motion import (
     _mirrored,
     _visual_direction,
 )
-from .physics import Body, BodyType
+from .physics import Body, BodyType, _body_role
 from .queries import CastIgnore
 from .rigging import HumanJoint, Pose, Skeleton, _pivots
 from .state import _new_state, _State_co
@@ -64,6 +64,9 @@ class Puppet(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         skeleton: The joints that connect the puppet's parts.
         parts: Images attached to joints, keyed by joint name.
         pose: Starting joint positions; omit to use the skeleton's rest pose.
+        projectile: Sweep for impacts during motion. Selects a kinematic body by default.
+        collision_group: This actor's physical group name.
+        collides_with: One group name or a collection of names. Omit to allow all.
         body_type: How the puppet behaves when stage physics is enabled.
         state: A dataclass type for this puppet's state, if needed.
     """
@@ -71,11 +74,14 @@ class Puppet(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
     __slots__ = (
         "_bubble",
         "_clone_source",
+        "_collides_with",
+        "_collision_group",
         "_effects",
         "_layer",
         "_movement_bounds",
         "_parts",
         "_pose",
+        "_projectile",
         "_rotation_style",
         "_scale",
         "_skeleton",
@@ -92,7 +98,10 @@ class Puppet(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         *,
         parts: Mapping[str, ImageSource],
         pose: Pose | None = None,
-        body_type: BodyType = BodyType.DYNAMIC,
+        body_type: BodyType | None = None,
+        projectile: bool = False,
+        collision_group: str = "default",
+        collides_with: str | Iterable[str] | None = None,
         state: None = None,
     ) -> None: ...
     @overload
@@ -102,7 +111,10 @@ class Puppet(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         *,
         parts: Mapping[str, ImageSource],
         pose: Pose | None = None,
-        body_type: BodyType = BodyType.DYNAMIC,
+        body_type: BodyType | None = None,
+        projectile: bool = False,
+        collision_group: str = "default",
+        collides_with: str | Iterable[str] | None = None,
         state: type[_State_co],
     ) -> None: ...
     def __init__(
@@ -111,9 +123,18 @@ class Puppet(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         *,
         parts: Mapping[str, ImageSource],
         pose: Pose | None = None,
-        body_type: BodyType = BodyType.DYNAMIC,
+        body_type: BodyType | None = None,
+        projectile: bool = False,
+        collision_group: str = "default",
+        collides_with: str | Iterable[str] | None = None,
         state: type[object] | None = None,
     ) -> None:
+        from ._combat import _group, _groups
+
+        body_type = _body_role(body_type, projectile)
+        self._projectile = projectile
+        self._collision_group = _group(collision_group)
+        self._collides_with = _groups(collides_with)
         self._state: _State_co = cast(_State_co, _new_state(state))
         if not parts or any(name not in skeleton.joints for name in parts):
             raise ValueError("Supply at least one image part on existing joints")
@@ -127,8 +148,6 @@ class Puppet(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         self._scale = 1.0
         self._visible = True
         self._layer = 0
-        if not isinstance(body_type, BodyType):
-            raise TypeError("Use a BodyType value")
         self._movement_bounds: Bounds | None = None
         self._stage: Stage | None = None
         self._rotation_style = RotationStyle.ALL_AROUND
@@ -261,6 +280,7 @@ class Puppet(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
             raise TypeError("Use a BodyType value")
         if self._stage is not None:
             raise PhysicsError("Change body_type only while detached")
+        _body_role(value, self._projectile)
         self._transform = _Placement(self.position, self.direction, value)
 
     @property
@@ -512,29 +532,44 @@ class Puppet(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         return _bind(self, bounds, script, when_busy)
 
     @overload
-    def on_hit(
-        self, work: Callable[[Event[Self, Collision]], _R], *, when_busy: WhenBusy = WhenBusy.IGNORE
+    def on_collision(
+        self,
+        work: Callable[[Event[Self, Collision]], _R],
+        *,
+        groups: str | Iterable[str] | None = None,
+        when_busy: WhenBusy = WhenBusy.IGNORE,
     ) -> Callable[[Event[Self, Collision]], _R]: ...
     @overload
-    def on_hit(
-        self, work: Script[Puppet] | Script[Actor], *, when_busy: WhenBusy = WhenBusy.IGNORE
+    def on_collision(
+        self,
+        work: Script[Puppet] | Script[Actor],
+        *,
+        groups: str | Iterable[str] | None = None,
+        when_busy: WhenBusy = WhenBusy.IGNORE,
     ) -> None: ...
     @overload
-    def on_hit(
-        self, *, when_busy: WhenBusy = WhenBusy.IGNORE
+    def on_collision(
+        self, *, groups: str | Iterable[str] | None = None, when_busy: WhenBusy = WhenBusy.IGNORE
     ) -> Callable[
         [Callable[[Event[Self, Collision]], _R]], Callable[[Event[Self, Collision]], _R]
     ]: ...
-    def on_hit(self, work: object = None, *, when_busy: WhenBusy = WhenBusy.IGNORE) -> object:
+    def on_collision(
+        self,
+        work: object = None,
+        *,
+        groups: str | Iterable[str] | None = None,
+        when_busy: WhenBusy = WhenBusy.IGNORE,
+    ) -> object:
         """Handle the beginning of physical shape contact; event.data is Collision.
 
-        Works with bodies and terrain, including sensor overlap. Filters apply;
+        groups selects the other body's group or "terrain" for tiles. Pass one name
+        or an iterable. Omit to receive all eligible contacts, including sensors;
         persistent contact does not repeat until separation. Physics controls the
         response. Projectile mode adds swept detection. on_touch stays visual.
         """
         from ._collisions import _bind
 
-        return _bind(self, work, when_busy)
+        return _bind(self, work, when_busy, groups)
 
     @overload
     def on_touch(

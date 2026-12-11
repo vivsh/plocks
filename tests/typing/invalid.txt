@@ -325,7 +325,7 @@ Script().jump(height="high")  # error
 def bad_clone_end(event: Event[Sprite, None]) -> Action:
     return hero.wait(1)
 
-@hero.on_hit  # error
+@hero.on_collision  # error
 def bad_hit(event: Event[Sprite, int]) -> None:
     pass
 
@@ -335,18 +335,18 @@ def bad_timer(event: Event[Stage, str]) -> None:
 
 from plocks import CastHit, Collision
 
-@hero.on_hit  # error
+@hero.on_collision  # error
 def obsolete_hit_payload(event: Event[Sprite, CastHit]) -> None:
     pass
 
-@hero.on_hit
+@hero.on_collision
 def bad_collision_fields(event: Event[Sprite, Collision]) -> None:
     event.data.distance  # error
     event.data.point = (0, 0)  # error
 
 hero.on_touch([world])  # error
 hero.on_touch("enemy")  # error
-hero.on_hit(world)  # error
+hero.on_collision(world)  # error
 
 from plocks import Effect
 hero.set_effect("ghost", 50)  # error

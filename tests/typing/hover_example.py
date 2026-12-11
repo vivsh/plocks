@@ -111,7 +111,7 @@ def main() -> None:
     assert_type(sprite_periodic, Callable[[Event[Sprite[None], float]], Action])
     assert_type(puppet_periodic, Callable[[Event[Puppet[None], float]], Script[Puppet]])
 
-    @hero.on_hit
+    @hero.on_collision
     def impact(event: Event[Sprite, Collision]) -> None:
         assert_type(event.data.target, CastTarget)
         assert_type(event.data.point, tuple[float, float])

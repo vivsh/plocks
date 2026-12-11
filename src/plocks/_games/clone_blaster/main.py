@@ -35,25 +35,24 @@ world = TileMap(
     layer=-1,
 )
 stage.add(world)
-hero = Sprite(Image(assets / "hero.png").resized(40, 56), x=-260, y=-116)
+hero = Sprite(Image(assets / "hero.png").resized(40, 56), x=-260, y=-116, collision_group="player")
 stage.add(hero)
 hero.body.rotation_locked = True
 # Keep the hero in the level, even while a movement control stays held.
 hero.keep_inside(world.bounds)
 hero.rotation_style = RotationStyle.LEFT_RIGHT
-hero.body.collision_group = "player"
 
 # Keep one hidden bullet attached as our template. clone() adds each copy itself.
 # A kinematic sensor flies without gravity and does not push the targets.
 bullet = Sprite(
-    Image(assets / "friendly_shot.png").resized(16, 8), y=1000, body_type=BodyType.KINEMATIC
+    Image(assets / "friendly_shot.png").resized(16, 8),
+    y=1000,
+    projectile=True,
+    collision_group="player-shot",
+    collides_with=["enemy", "terrain"],
 )
 bullet.visible = False
 stage.add(bullet)
-# Swept bullets stop at thin walls too. Friendly shots pass through the hero.
-bullet.body.projectile = True
-bullet.body.collision_group = "player-shot"
-bullet.body.collides_with = {"enemy", "terrain"}
 
 robots: list[Sprite] = []
 for x in (40, 170, 290):
@@ -62,9 +61,9 @@ for x in (40, 170, 290):
         x=x,
         y=-144,
         body_type=BodyType.STATIC,
+        collision_group="enemy",
     )
     stage.add(robot)
-    robot.body.collision_group = "enemy"
     robots.append(robot)
 
 shots = 0
@@ -117,7 +116,7 @@ def start_bullet(event: Event[Sprite, None]) -> None:
     event.target.remove_after(seconds=2)
 
 
-@bullet.on_hit
+@bullet.on_collision
 def hit(event: Event[Sprite, Collision]) -> None:
     global hits
     bullet_clone = event.target

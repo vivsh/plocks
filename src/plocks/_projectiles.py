@@ -20,10 +20,10 @@ def _hits(
     starts: dict[Body, Point],
     geometry: dict[Body, tuple[tuple[Point, ...], float]],
 ) -> tuple[tuple[Body, Collision], ...]:
-    """Sweep relative motion; reuse nonrotating projectile geometry within one tick.
+    """Sweep relative motion; reuse orientation-invariant projectile offsets within one tick.
 
-    The caller supplies fresh scratch for each integration. Projectile angular
-    velocity is zero and no user callbacks run between its physics substeps.
+    The caller supplies fresh scratch for each integration. Only centered circles can spin,
+    and no user callbacks run between physics substeps.
     """
     from ._casts import _candidates, _owners
     from ._combat import _pair

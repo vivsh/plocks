@@ -41,9 +41,12 @@ plocks run clone_blaster
 ## Make friendly shots
 
 ```python
-hero.body.collision_group = "player"
-bullet.body.collision_group = "player-shot"
-bullet.body.collides_with = {"enemy", "terrain"}
+hero = Sprite(hero_image, collision_group="player")
+bullet = Sprite(
+    bullet_image, projectile=True, collision_group="player-shot", collides_with=["enemy", "terrain"]
+)
+stage.add(hero)
+stage.add(bullet)
 ```
 
 Put enemy bodies in group `"enemy"`. Tiles use `"terrain"` already. Both bodies
@@ -55,17 +58,11 @@ Filters affect physics, body casts and bullet hits. Picture-overlap tests such a
 
 ## Catch fast bullets
 
-After adding a kinematic bullet:
-
-```python
-bullet.body.projectile = True
-```
-
-It flies as a sensor, stops at its first blocking hit, and calls `on_hit`. Even thin walls
+A projectile flies as a kinematic sensor, stops at its first blocking hit, and calls `on_collision`. Even thin walls
 between frames are checked. You choose what happens next:
 
 ```python
-@bullet.on_hit
+@bullet.on_collision(groups=["enemy", "terrain"])
 def hit(event: Event[Sprite, Collision]) -> None:
     print(event.data.target)
     event.target.remove()
@@ -73,9 +70,18 @@ def hit(event: Event[Sprite, Collision]) -> None:
 
 Import `Event`, `Sprite` and `Collision` from `plocks`. Hit data also has `point`,
 `normal` and tile `cell`. Normal `on_touch` watches picture overlap;
-use [on_hit](hits.md) for physical contacts, including projectile impacts. Projectile mode needs straight, nonrotating
-kinematic bodies without physical connections. Turning between flights is fine.
-Turning projectile mode off leaves its sensor setting on.
+use [on_collision](hits.md) for physical contacts, including projectile impacts. Use `groups="enemy"` for a handler that only reacts to enemies. Omit `groups` to receive every allowed contact.
+
+For a spinning fireball, give it a circular collider centered on its anchor after adding it:
+
+```python
+from plocks import Circle
+
+bullet.body.shape = Circle(6)
+bullet.body.angular_velocity = 360  # Clockwise degrees per second
+```
+
+The collider and the artwork are separate. A round costume still gets a box by default.
 
 Missed bullets can tidy themselves up: `copy.remove_after(seconds=2)`.
 Pause freezes that wait. To cancel a planned removal, save the returned Action

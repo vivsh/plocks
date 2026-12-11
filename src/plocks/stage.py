@@ -178,7 +178,7 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
         self._timers: list[_Timer] = []
         self._clone_handlers: list[_Handler] = []
         self._clone_end_handlers: list[_Handler] = []
-        self._hit_handlers: list[_Handler] = []
+        self._hit_handlers: list[tuple[_Handler, frozenset[str] | None]] = []
         self._hit_contacts: set[tuple[Actor, CastTarget]] = set()
         self._touches: list[_TouchWatch] = []
         self._edges: list[_EdgeWatch] = []

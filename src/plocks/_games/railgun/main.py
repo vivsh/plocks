@@ -119,7 +119,7 @@ def fire(event: Event[Sprite, GamepadPress]) -> None:
     score.text = f"Robots: {hits} / 3    Shots: {shots}"
 
 
-@hero.on_hit
+@hero.on_collision
 def bump(event: Event[Sprite, Collision]) -> None:
     # Real body contact is separate from the railgun's read-only ray query.
     other = event.data.target

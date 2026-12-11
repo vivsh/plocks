@@ -225,6 +225,7 @@ def _attach(world: Physics, actor: Actor) -> None:
         definition.center[1] * actor.scale,
     )
     shape = _shape(native, definition, actor.scale, one_way=_one_way(actor))
+    shape.sensor = actor._projectile
     shape.friction, shape.elasticity = 0.7, 0
     _space(world).add(native, shape)
     body = object.__new__(Body)
@@ -232,7 +233,9 @@ def _attach(world: Physics, actor: Actor) -> None:
     body._boundary_native = None
     body._auto_shape = True
     body._drag = (0, 0)
-    body._collision_group, body._collides_with, body._projectile = "default", None, False
+    body._collision_group = actor._collision_group
+    body._collides_with = actor._collides_with
+    body._projectile = actor._projectile
     world._bodies.append(body)
     actor._transform = body
     try:
@@ -245,6 +248,10 @@ def _attach(world: Physics, actor: Actor) -> None:
 
 
 def _replace_shape(body: Body, definition: Box | Circle, scale: float) -> None:
+    from .physics import _check_projectile_spin
+
+    if body._projectile and body.angular_velocity:
+        _check_projectile_spin(definition)
     from ._containment import _changed
 
     native = _native(body)
@@ -466,7 +473,10 @@ def _travel_speed(body: Body, dt: float, requests: tuple[_Request | None, ...]) 
         if isinstance(definition, Box)
         else definition.radius
     ) * body._actor.scale
-    speed = hypot(*native.velocity) + abs(float(native.angular_velocity)) * radius
+    speed = hypot(*native.velocity)
+    # A rotating projectile is a centered circle, so spin adds no swept reach.
+    if not body._projectile:
+        speed += abs(float(native.angular_velocity)) * radius
     if body.body_type is not BodyType.DYNAMIC:
         return speed
     force = hypot(*native.force)
