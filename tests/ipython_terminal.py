@@ -26,9 +26,6 @@ def exercise(
 
     root.mkdir(parents=True, exist_ok=True)
     (root / "assets").mkdir(exist_ok=True)
-    (root / "assets/hero.png").write_bytes(
-        (Path(__file__).parent / "fixtures/lesson_games/platformer/assets/hero.png").read_bytes()
-    )
     tone = Path(__file__).parents[1] / "docs/dino-run/project/assets/pop.ogg"
     (root / "assets/pop.ogg").write_bytes(tone.read_bytes())
     environment = {
@@ -128,17 +125,16 @@ def exercise(
 
 
 def _readme_example(command: Callable[[str], None]) -> None:
-    """Execute both actual README Python snippets with their documented relative asset path."""
+    """Run both README snippets at the prompt using the bundled frog picture."""
     readme = Path(__file__).parents[1] / "README.md"
     section = (
-        readme.read_text().split("## 🔬 Try ideas live with IPython", 1)[1].split("\n## ", 1)[0]
+        readme.read_text().split("### Try ideas live with IPython", 1)[1].split("\n## ", 1)[0]
     )
     programs = re.findall(r"```python\n(.*?)```", section, re.DOTALL)
     assert len(programs) == 2
     for program in programs:
         command(program.strip())
-    time.sleep(1.2)
-    command("assert stage.running and hero.x==0; stage.pause(); frozen=stage.time")
+    command("assert stage.running and frog.x==100; stage.pause(); frozen=stage.time")
     time.sleep(0.1)
     command("assert stage.time==frozen; stage.resume(); stage.stop(); assert stage._task is None")
 

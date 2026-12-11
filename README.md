@@ -198,11 +198,22 @@ over a Plocks name in your editor to see its help.
 
 With terminal IPython, you can move a character and see the change without
 restarting the game. Install it with `python -m pip install "ipython>=9,<10"`
-and start it with `ipython`. Enter the first game’s setup lines up through
-`stage.add(frog)`, then try these at the prompt.
+and start it with `ipython`. Enter this setup at the prompt.
 
 ```python
+from plocks import Sprite, Stage
+from plocks.art import characters
+
+stage = Stage(background="skyblue")
+frog = Sprite(characters.frog())
+stage.add(frog)
 stage.run(interactive=True)
+```
+
+The window stays open when the prompt comes back. Move the frog and give it
+something to say.
+
+```python
 frog.x = 100
 frog.say("Hello from Python!")
 ```
