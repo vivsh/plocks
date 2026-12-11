@@ -117,6 +117,30 @@ def test_animation_samples_same_sized_frames_without_replacement() -> None:
         close(stage)
 
 
+def test_stopping_animation_updates_anchor_before_next_velocity_step() -> None:
+    from plocks._scripts import _step
+
+    stage = Stage(physics=True)
+    image = Image.rectangle(10, 10)
+    actor = Sprite(image, body_type=BodyType.KINEMATIC)
+    stage.add(actor)
+    stage._state = "running"
+    try:
+        actor.images((image, image.with_anchor(Anchor.CENTER_LEFT)), fps=2)
+        _step(stage)
+        stage._tick = 30
+        actor.stop()
+        actor.body.velocity = (60, 0)
+        _integrate(stage, 1 / 60)
+        assert actor.x == pytest.approx(1)
+        assert actor.body.shape == Box(10, 10, (5, 0))
+        hit = stage.physics.raycast((20, 0), (0, 0))
+        assert hit is not None and hit.target is actor
+        assert hit.point == pytest.approx((11, 0))
+    finally:
+        close(stage)
+
+
 def test_puppet_pose_parts_and_fixed_mode() -> None:
     from plocks import Joint, Puppet, Skeleton
     from plocks._scripts import _sample, _step

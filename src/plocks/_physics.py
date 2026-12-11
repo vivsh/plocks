@@ -10,6 +10,7 @@ from .errors import PhysicsError
 from .events import Collision
 from .geometry import Point, _Placement, _point, _positive
 from .physics import Body, BodyType, Box, Circle, Physics, _native
+from .sprites import Sprite
 
 if TYPE_CHECKING:
     import pymunk
@@ -51,8 +52,6 @@ def _moment(shape: Box | Circle, scale: float, mass: float) -> float:
 
 def _one_way(actor: Actor) -> bool:
     """Borrow immutable platform configuration; Puppets remain ordinary colliders."""
-    from .sprites import Sprite
-
     return isinstance(actor, Sprite) and actor.one_way
 
 
@@ -103,9 +102,29 @@ def _sync_shape(actor: Actor) -> None:
 
 def _sync_shapes(stage: Stage) -> None:
     """Synchronize current simulation visuals with attached automatic colliders."""
-    if stage._physics is not None:
-        for body in tuple(stage._physics._bodies):
-            _sync_shape(body._actor)
+    from .imaging import Image
+
+    if stage._physics is None:
+        return
+    for body in tuple(stage._physics._bodies):
+        if not body._auto_shape:
+            continue
+        actor = body._actor
+        if type(actor) is Sprite and type(actor._visual) is Image:
+            image = actor._visual
+            w, h = image._pixels.get_size()
+            ax, ay = image.anchor
+            shape = body._shape
+            # A still costume can be compared to the existing local box without
+            # constructing and validating an identical Box at every sample.
+            if (
+                isinstance(shape, Box)
+                and shape.width == w
+                and shape.height == h
+                and shape.center == (w / 2 - ax, ay - h / 2)
+            ):
+                continue
+        _sync_shape(actor)
 
 
 def _can_fit(body: Body, definition: Box | Circle) -> bool:
@@ -168,7 +187,6 @@ def _can_fit(body: Body, definition: Box | Circle) -> bool:
 def _default_shape(actor: Actor, *, pose: Pose | None = None) -> Box:
     from .geometry import _rotate
     from .rigging import _pivots
-    from .sprites import Sprite
 
     points: list[Point] = []
     if isinstance(actor, Sprite):
@@ -551,6 +569,14 @@ def _integrate(stage: Stage, dt: float) -> tuple[tuple[Actor, Collision], ...]:
     seen: set[tuple[Actor, CastTarget]] = set()
     projectiles = any(body._projectile for body in world._bodies)
     projectile_geometry: dict[Body, tuple[tuple[Point, ...], float]] = {}
+    # Physics substeps run without user callbacks. These settings can change
+    # between ticks, so select the affected bodies for this integration only.
+    dragged = [
+        body
+        for body in world._bodies
+        if body._drag != (0, 0) and body.body_type is BodyType.DYNAMIC
+    ]
+    bounded = [body for body in world._bodies if body._actor._movement_bounds is not None]
     for index in range(count):
         starts = {body: body._actor.position for body in world._bodies} if projectiles else {}
         start = stage.time + index * substep
@@ -579,9 +605,7 @@ def _integrate(stage: Stage, dt: float) -> tuple[tuple[Actor, Collision], ...]:
                 )
             else:
                 native.torque -= request.amount * weight
-        for body in world._bodies:
-            if body._drag == (0, 0) or body.body_type is not BodyType.DYNAMIC:
-                continue
+        for body in dragged:
             native = _native(body)
             vx, vy = native.velocity
             dx, dy = body._drag
@@ -592,7 +616,7 @@ def _integrate(stage: Stage, dt: float) -> tuple[tuple[Actor, Collision], ...]:
         _space(world).step(substep)
         from ._containment import _enforce
 
-        for body in world._bodies:
+        for body in bounded:
             _enforce(body._actor, stepping=True)
         from ._collisions import _sample as sample_contacts
         from ._projectiles import _hits
