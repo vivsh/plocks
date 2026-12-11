@@ -2,7 +2,20 @@
 
 import pytest
 
-from plocks import Anchor, Body, BodyType, Box, Circle, Image, PhysicsError, Sprite, Stage
+from plocks import (
+    Anchor,
+    Body,
+    BodyType,
+    Box,
+    Circle,
+    Image,
+    Joint,
+    PhysicsError,
+    Puppet,
+    Skeleton,
+    Sprite,
+    Stage,
+)
 from plocks._physics import _integrate
 from plocks._runtime import close
 
@@ -250,3 +263,91 @@ def test_replacement_failure_preserves_mode_and_visual() -> None:
             assert body.shape == Circle(5) and not body.auto_shape
     finally:
         close(stage)
+
+
+@pytest.mark.parametrize("puppet", [False, True], ids=["sprite", "puppet"])
+def test_constructor_shape_and_live_clone_defaults(puppet: bool) -> None:
+    stage = Stage(physics=True)
+    image = Image.rectangle(10, 20)
+    initial = Circle(4, center=(1, 2))
+    override = Box(6, 8)
+    actor: Sprite | Puppet
+    if puppet:
+        actor = Puppet(Skeleton({"root": Joint(None)}), parts={"root": image}, shape=initial)
+    else:
+        actor = Sprite(image, shape=initial)
+    actor.scale = 2
+    stage.add(actor)
+    try:
+        assert actor.body.shape is initial and not actor.body.auto_shape
+        hit = stage.physics.raycast((-20, 4), (20, 4))
+        assert hit is not None and hit.target is actor and hit.point == pytest.approx((-6, 4))
+
+        resized = Image.rectangle(30, 10)
+        if isinstance(actor, Sprite):
+            actor.image = resized
+        else:
+            from plocks._scripts import _step
+
+            stage._state = "running"
+            actor.set_part_image("root", resized)
+            _step(stage)
+        assert actor.body.shape is initial
+        actor.body.shape = override
+        fixed = actor.clone()
+        actor.body.use_actor_shape()
+        automatic = actor.clone()
+        assert actor.body.shape == automatic.body.shape == Box(30, 10)
+        assert actor.body.auto_shape and automatic.body.auto_shape
+        assert fixed.body.shape is override and not fixed.body.auto_shape
+
+        fixed.body.use_actor_shape()
+        automatic.body.shape = override
+        for copy in (actor, fixed, automatic):
+            copy.remove()
+            stage.add(copy)
+        assert actor.body.shape is initial and not actor.body.auto_shape
+        assert fixed.body.shape is override and not fixed.body.auto_shape
+        assert automatic.body.shape == Box(30, 10) and automatic.body.auto_shape
+    finally:
+        close(stage)
+
+
+def test_clone_without_live_body_keeps_constructor_shape() -> None:
+    setup = Stage()
+    game = Stage(physics=True)
+    shape = Circle(3)
+    original = Sprite(Image.rectangle(10, 20), shape=shape)
+    setup.add(original)
+    try:
+        clone = original.clone()
+        clone.remove()
+        game.add(clone)
+        assert clone.body.shape is shape and not clone.body.auto_shape
+    finally:
+        close(setup)
+        close(game)
+
+
+def test_one_way_constructor_requires_a_box() -> None:
+    image = Image.rectangle(16, 8)
+    with pytest.raises(PhysicsError, match="Box"):
+        Sprite(image, body_type=BodyType.STATIC, one_way=True, shape=Circle(3))
+    stage = Stage(physics=True)
+    platform = Sprite(image, body_type=BodyType.STATIC, one_way=True, shape=Box(8, 2))
+    try:
+        stage.add(platform)
+        assert platform.body.shape == Box(8, 2) and not platform.body.auto_shape
+    finally:
+        close(stage)
+
+
+def test_constructor_rejects_non_shape_inputs() -> None:
+    from typing import cast
+
+    image = Image.circle(5)
+    invalid = cast(Circle, image)  # Exercise calls from untyped Python.
+    with pytest.raises(TypeError, match="shape"):
+        Sprite(image, shape=invalid)
+    with pytest.raises(TypeError, match="shape"):
+        Puppet(Skeleton({"root": Joint(None)}), parts={"root": image}, shape=invalid)

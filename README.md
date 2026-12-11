@@ -146,8 +146,8 @@ perspective to look 3D. Scores and buttons stay on the screen in every view.
 Physics is **off by default**; use `Stage(physics=True)` when you want gravity and
 physical collisions. [Look ahead](docs/activities/look_ahead.md) with ray/shape casts,
 check `body.can_travel(...)`, or set directional speed with `body.travel_along(...)`.
-Bodies follow image and Puppet pose changes automatically;
-set `body.shape` for a fixed collider. Try [ducking under a ceiling](docs/activities/crouching.md).
+By default, the hit box follows the sprite’s image or the puppet’s pose.
+Use `Sprite(ball_image, shape=Circle(12))` for a ball that keeps a round hit box. Try [ducking under a ceiling](docs/activities/crouching.md).
 
 Each `main.py` has short comments and uses Plocks for timed moves, physical
 jumps and camera following. Simple balls and blocks use shape Images; characters

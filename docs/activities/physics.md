@@ -45,8 +45,11 @@ A moving platform, drag or another push can change the actual rise.
 - `body.velocity` controls speed. Keep its y speed when changing sideways movement.
 - `body.force(...)` gives a steady push; `body.torque(...)` twists a body.
 - `body.friction` changes grip; `body.bounce` changes bounciness.
-- The invisible hit box follows images and Puppet poses automatically. Assigning
-  `body.shape` selects a fixed box or circle instead.
+- The invisible hit box follows the sprite’s current image, including animation frames.
+  A puppet gets one box around its parts. For a round ball, use
+  `Sprite(ball_image, shape=Circle(12))`. Import `Circle` from `plocks`.
+- To change the hit box during play, assign `ball.body.shape = Box(16, 20)`.
+  Call `ball.body.use_actor_shape()` to follow the artwork again.
 - Try [ducking under a ceiling](crouching.md) and checking for room to stand.
 
 For a physical jumper, use pushes instead of glides. Glides are for a path you

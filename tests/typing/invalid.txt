@@ -40,6 +40,8 @@ hero.image = person.pose  # error
 person.pose = hero.image  # error
 hero.body.velocity = "fast"  # error
 hero.body.shape = hero.image  # error
+Sprite(hero.image, shape=hero.image)  # error
+Puppet(person.skeleton, parts=person.parts, shape="circle")  # error
 Script().call(42)  # error
 hero.wait(1).done = True  # error
 hero.position = (1, "up")  # error

@@ -24,14 +24,18 @@ The check does not change anything. Calling it again each update lets the hero
 stand once they leave the ceiling. Changing an image directly always changes it;
 Plocks does not refuse it for you.
 
-**Want a steady hit box for every animation frame?** Set it explicitly:
+**Want a steady hit box for every animation frame?** Give your hero a box when you create it.
 
 ```python
-hero.body.shape = Box(24, 60, center=(0, 30))
+hero = Sprite(standing, shape=Box(24, 60, center=(0, 30)))
 ```
 
 Import `Box` from `plocks`. This box starts at the feet and stays fixed when images
-change. `hero.body.use_actor_shape()` makes the body follow pictures again;
+change. During play, you can pick another box with `hero.body.shape = new_box`.
+Removing and re-adding the hero restores the constructor choice. A clone starts
+with the choice its original was using when copied.
+
+`hero.body.use_actor_shape()` makes the body follow pictures again;
 `hero.body.auto_shape` tells you whether it does.
 
 Puppets also follow their poses and part images, using one box around all parts.

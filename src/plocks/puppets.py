@@ -35,7 +35,7 @@ from .motion import (
     _mirrored,
     _visual_direction,
 )
-from .physics import Body, BodyType, _body_role
+from .physics import Body, BodyType, Box, Circle, _body_role
 from .queries import CastIgnore
 from .rigging import HumanJoint, Pose, Skeleton, _pivots
 from .state import _new_state, _State_co
@@ -64,6 +64,7 @@ class Puppet(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         skeleton: The joints that connect the puppet's parts.
         parts: Images attached to joints, keyed by joint name.
         pose: Starting joint positions; omit to use the skeleton's rest pose.
+        shape: Fixed Box or Circle in unscaled local pixels. Omit to fit the assembled parts and pose.
         projectile: Sweep for impacts during motion. Selects a kinematic body by default.
         collision_group: This actor's physical group name.
         collides_with: One group name or a collection of names. Omit to allow all.
@@ -77,6 +78,7 @@ class Puppet(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         "_collides_with",
         "_collision_group",
         "_effects",
+        "_initial_shape",
         "_layer",
         "_movement_bounds",
         "_parts",
@@ -99,6 +101,7 @@ class Puppet(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         parts: Mapping[str, ImageSource],
         pose: Pose | None = None,
         body_type: BodyType | None = None,
+        shape: Box | Circle | None = None,
         projectile: bool = False,
         collision_group: str = "default",
         collides_with: str | Iterable[str] | None = None,
@@ -112,6 +115,7 @@ class Puppet(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         parts: Mapping[str, ImageSource],
         pose: Pose | None = None,
         body_type: BodyType | None = None,
+        shape: Box | Circle | None = None,
         projectile: bool = False,
         collision_group: str = "default",
         collides_with: str | Iterable[str] | None = None,
@@ -124,6 +128,7 @@ class Puppet(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         parts: Mapping[str, ImageSource],
         pose: Pose | None = None,
         body_type: BodyType | None = None,
+        shape: Box | Circle | None = None,
         projectile: bool = False,
         collision_group: str = "default",
         collides_with: str | Iterable[str] | None = None,
@@ -132,6 +137,9 @@ class Puppet(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         from ._combat import _group, _groups
 
         body_type = _body_role(body_type, projectile)
+        if shape is not None and not isinstance(shape, (Box, Circle)):
+            raise TypeError("shape must be a Box, Circle, or None")
+        self._initial_shape = shape
         self._projectile = projectile
         self._collision_group = _group(collision_group)
         self._collides_with = _groups(collides_with)

@@ -29,11 +29,15 @@ stage = Stage(
 player = stage.gamepads[0]
 stage.physics.gravity = (0, -500)
 player.map_key(Key.R, GamepadButton.B)
-ball = Sprite(Image.circle(16, color="gold", outline="orange", outline_width=2), x=80, y=-20)
+ball = Sprite(
+    Image.circle(16, color="gold", outline="orange", outline_width=2),
+    x=80,
+    y=-20,
+    shape=Circle(16),
+)
 floor = Sprite(Image.rectangle(620, 20, color="steelblue"), y=-170, body_type=BodyType.STATIC)
 stage.add(ball)
 stage.add(floor)
-ball.body.shape = Circle(16)
 rope = stage.physics.rope((0, 100), ball, length=150)
 hint = Label(
     "Space: cut the rope. R: try again.", position=(-300, 180), anchor=Anchor.TOP_LEFT, size=22

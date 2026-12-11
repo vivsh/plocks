@@ -338,14 +338,16 @@ def test_clone_rule_native_independence_removal_readd_and_close() -> None:
     clone.remove()
     assert old_body._boundary_native is None and old_wall is not None and old_wall.space is None
     assert clone._movement_bounds is area and actor._stage is stage
-    # Re-add uses the ordinary automatic shape, which no longer fits.
-    with pytest.raises(ValueError):
-        stage.add(clone)
-    assert clone._stage is None and clone not in stage.objects
-    clone.keep_inside(None)
     stage.add(clone)
-    clone.body.shape = Box(10, 10)
-    clone.keep_inside(area)
+    assert clone.body.shape == Box(10, 10) and not clone.body.auto_shape
+    assert clone.body._boundary_native is not None and clone.body._boundary_native is not old_wall
+    inside(clone, area)
+
+    # The original's constructor uses its full image, too large for this area.
+    actor.remove()
+    with pytest.raises(ValueError, match="too large"):
+        stage.add(actor)
+    assert actor._stage is None and actor not in stage.objects
     active = clone.body
     close(stage)
     close(stage)

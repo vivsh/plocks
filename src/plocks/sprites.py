@@ -24,7 +24,7 @@ from .motion import (
     _set_position,
     _visual_direction,
 )
-from .physics import Body, BodyType, _body_role
+from .physics import Body, BodyType, Box, Circle, _body_role
 from .queries import CastIgnore
 from .state import _new_state, _State_co
 
@@ -58,6 +58,7 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         scale: Image size multiplier; 1 keeps the original size.
         visible: Whether to draw the sprite.
         layer: Drawing order; larger numbers appear in front.
+        shape: Fixed Box or Circle in unscaled local pixels. Omit to fit the image and anchor.
         projectile: Sweep for impacts during motion. Selects a kinematic body by default.
         collision_group: This actor's physical group name.
         collides_with: One group name or a collection of names. Omit to allow all.
@@ -72,6 +73,7 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         "_collides_with",
         "_collision_group",
         "_effects",
+        "_initial_shape",
         "_layer",
         "_movement_bounds",
         "_one_way",
@@ -97,6 +99,7 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         visible: bool = True,
         layer: int = 0,
         body_type: BodyType | None = None,
+        shape: Box | Circle | None = None,
         projectile: bool = False,
         collision_group: str = "default",
         collides_with: str | Iterable[str] | None = None,
@@ -115,6 +118,7 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         visible: bool = True,
         layer: int = 0,
         body_type: BodyType | None = None,
+        shape: Box | Circle | None = None,
         projectile: bool = False,
         collision_group: str = "default",
         collides_with: str | Iterable[str] | None = None,
@@ -132,6 +136,7 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         visible: bool = True,
         layer: int = 0,
         body_type: BodyType | None = None,
+        shape: Box | Circle | None = None,
         projectile: bool = False,
         collision_group: str = "default",
         collides_with: str | Iterable[str] | None = None,
@@ -141,6 +146,9 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         from ._combat import _group, _groups
 
         body_type = _body_role(body_type, projectile)
+        if shape is not None and not isinstance(shape, (Box, Circle)):
+            raise TypeError("shape must be a Box, Circle, or None")
+        self._initial_shape = shape
         self._projectile = projectile
         self._collision_group = _group(collision_group)
         self._collides_with = _groups(collides_with)
@@ -156,6 +164,10 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
             raise ValueError("A one-way platform must be static or kinematic")
         if one_way and self._transform.direction != 90:
             raise ValueError("A one-way platform must be horizontal (direction=90)")
+        if one_way and isinstance(shape, Circle):
+            from .errors import PhysicsError
+
+            raise PhysicsError("One-way platforms require a Box collision shape")
         self._one_way = one_way
         self._scale = _positive(scale, "scale")
         self._visible = visible

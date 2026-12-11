@@ -243,10 +243,11 @@ def state_example() -> None:
     stage.gamepads[0].map_key(Key.H, GamepadButton.Y)
     stage.gamepads[0].map_key(Key.LEFT, GamepadButton.LEFT)
     stage.gamepads[0].map_key(Key.SPACE, GamepadButton.A)
-    hero = Sprite(Path("hero.png"), state=PlayerState)
+    hero = Sprite(Path("hero.png"), shape=Box(20, 40), state=PlayerState)
     person = Puppet(
         Skeleton({"root": Joint(parent=None)}),
         parts={"root": Path("hero.png")},
+        shape=Box(20, 40),
         state=PlayerState,
     )
     assert_type(stage, Stage[GameState])
@@ -256,7 +257,7 @@ def state_example() -> None:
     assert_type(Stage(state=None).state, None)
     assert_type(Sprite(Path("hero.png")).state, None)
     assert_type(Sprite(Path("hero.png"), state=None).state, None)
-    assert_type(Puppet(person.skeleton, parts=person.parts).state, None)
+    assert_type(Puppet(person.skeleton, parts=person.parts, shape=Box(20, 40)).state, None)
     assert_type(Puppet.stick_figure().state, None)
 
     @hero.on_edge()

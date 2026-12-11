@@ -41,9 +41,12 @@ plocks run clone_blaster
 ## Make friendly shots
 
 ```python
+from plocks import Circle
+
 hero = Sprite(hero_image, collision_group="player")
 bullet = Sprite(
-    bullet_image, projectile=True, collision_group="player-shot", collides_with=["enemy", "terrain"]
+    bullet_image, shape=Circle(6), projectile=True,
+    collision_group="player-shot", collides_with=["enemy", "terrain"],
 )
 stage.add(hero)
 stage.add(bullet)
@@ -72,12 +75,9 @@ Import `Event`, `Sprite` and `Collision` from `plocks`. Hit data also has `point
 `normal` and tile `cell`. Normal `on_touch` watches picture overlap;
 use [on_collision](hits.md) for physical contacts, including projectile impacts. Use `groups="enemy"` for a handler that only reacts to enemies. Omit `groups` to receive every allowed contact.
 
-For a spinning fireball, give it a circular collider centered on its anchor after adding it:
+Our bullet already has a circle centered on its anchor. After adding it, you can make it spin.
 
 ```python
-from plocks import Circle
-
-bullet.body.shape = Circle(6)
 bullet.body.angular_velocity = 360  # Clockwise degrees per second
 ```
 

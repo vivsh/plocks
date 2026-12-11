@@ -51,6 +51,9 @@ def _copy_actor(source: Actor) -> Actor:
         raise TypeError("Copying actor state must produce a distinct instance of the same type")
     transform = source._transform
     settings = transform if isinstance(transform, Body) else source
+    shape = source._initial_shape
+    if isinstance(transform, Body):
+        shape = None if transform.auto_shape else transform.shape
     target: Actor
     if isinstance(source, Sprite):
         target = cast(
@@ -58,6 +61,7 @@ def _copy_actor(source: Actor) -> Actor:
             Sprite(
                 source.image,
                 body_type=source.body_type,
+                shape=shape,
                 one_way=source.one_way,
                 projectile=settings._projectile,
                 collision_group=settings._collision_group,
@@ -72,6 +76,7 @@ def _copy_actor(source: Actor) -> Actor:
                 parts=source.parts,
                 pose=source.pose,
                 body_type=source.body_type,
+                shape=shape,
                 projectile=settings._projectile,
                 collision_group=settings._collision_group,
                 collides_with=settings._collides_with,
@@ -96,8 +101,6 @@ def _copy_physics(source: Actor, target: Actor) -> None:
     if not isinstance(source._transform, Body):
         return
     before, after = source.body, target.body
-    if not before.auto_shape:
-        after.shape = before.shape
     after.friction = before.friction
     after.drag = before.drag
     after.bounce = before.bounce

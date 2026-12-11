@@ -211,7 +211,8 @@ def _attach(world: Physics, actor: Actor) -> None:
     role = actor.body_type
     if role is BodyType.NONE:
         return
-    definition = _default_shape(actor)
+    initial_shape = actor._initial_shape
+    definition = _default_shape(actor) if initial_shape is None else initial_shape
     native_type = {
         BodyType.DYNAMIC: pymunk.Body.DYNAMIC,
         BodyType.STATIC: pymunk.Body.STATIC,
@@ -231,7 +232,7 @@ def _attach(world: Physics, actor: Actor) -> None:
     body = object.__new__(Body)
     body._actor, body._world, body._native, body._shape = actor, world, native, definition
     body._boundary_native = None
-    body._auto_shape = True
+    body._auto_shape = initial_shape is None
     body._drag = (0, 0)
     body._collision_group = actor._collision_group
     body._collides_with = actor._collides_with
