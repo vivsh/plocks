@@ -1,80 +1,60 @@
-"""Orchard Orders. Fill six market orders by clicking the correct baskets."""
+"""Find the picture on the order card. Get six right to finish."""
 
-from random import choice, shuffle
+from random import choice
 
-from plocks import Button, Click, Effect, Event, Label, Sprite, Stage, TileMap
-from plocks.art import items, scenery, tiles
+from plocks import Button, Click, Event, Label, Sprite, Stage
+from plocks.art import items
 
-stage = Stage(720, 440, background="#563948")
-stage.add(TileMap(["w" * 12] * 2, {"w": tiles.parquet()}, tile_size=(60, 30), x=-360, y=40))
-for x in (-274, 274):
-    stage.add(Sprite(scenery.market_stall(), x=x, y=107))
-fruit = {
-    "apple": items.apple(),
-    "pear": items.pear(),
-    "carrot": items.carrot(),
-    "cupcake": items.cupcake(),
-}
-positions = ((-229, 14), (-76, 14), (76, 14), (229, 14))
-baskets: list[Sprite] = []
-pictures: dict[Sprite, str] = {}
-score = 0
-order = "apple"
-title = Label("ORCHARD ORDERS    0 / 6", position=(0, 189), size=30, color="#ffe3a2")
-ticket = Label("Find the apple!", position=(0, 139), size=24)
-hint = Label("Click the picture that matches the order.", position=(0, -165), size=22)
-reset_button = Button("New orders", position=(0, -92), width=145)
-for widget in (title, ticket, hint, reset_button):
+orders_to_fill = 6
+stage = Stage(background="#4d3440")
+title = Label("Orchard Orders", position=(0, 140), size=32, color="#ffdb9f")
+ticket = Label("", position=(0, 94))
+scoreboard = Label(f"0 / {orders_to_fill}", position=(0, -70), size=28)
+again = Button("Play again", position=(0, -124))
+for widget in (title, ticket, scoreboard, again):
     stage.add(widget)
 
-
-def set_order() -> None:
-    global order
-    names = list(fruit)
-    shuffle(names)
-    order = choice(names)
-    for basket, name in zip(baskets, names, strict=True):
-        pictures[basket] = name
-        basket.image = fruit[name].resized(72, 72)
-    ticket.text = f"Find the {order}!"
+fruit = {"apple": items.apple(), "pear": items.pear(), "carrot": items.carrot()}
+pictures: dict[Sprite, str] = {}
+score = 0
+order = choice(list(fruit))
+ticket.text = f"Find the {order}."
 
 
 def pick(event: Event[Sprite, Click]) -> None:
-    global score
-    if score == 6:
+    global score, order
+    if score == orders_to_fill:
         return
-    basket = event.target
-    if pictures[basket] != order:
-        hint.text = f"That's a {pictures[basket]}. Look for the {order}."
-        flash = basket.animate_effect(Effect.BRIGHTNESS, to=40, seconds=0.12)
-        basket.animate_effect(Effect.BRIGHTNESS, to=0, seconds=0.2, after=flash)
+    name = pictures[event.target]
+    if name != order:
+        ticket.text = f"That's a {name}. Find the {order}."
         return
+
     score += 1
-    title.text = f"ORCHARD ORDERS    {score} / 6"
-    if score == 6:
+    scoreboard.text = f"{score} / {orders_to_fill}"
+    if score == orders_to_fill:
         ticket.text = "All orders filled!"
-        hint.text = "The whole market is happy. Try a new set of orders."
-    else:
-        hint.text = "Good pick! Here's the next order."
-        set_order()
+        return
+
+    order = choice([name for name in fruit if name != order])
+    ticket.text = f"Find the {order}."
 
 
-for x, y in positions:
-    stage.add(Sprite(items.crate().resized(115, 83), x=x, y=y - 5))
-    basket = Sprite(fruit["apple"], x=x, y=y + 18)
-    stage.add(basket)
-    baskets.append(basket)
-    basket.on_click(pick)
-set_order()
+# The three pictures sit a hundred pixels apart.
+for x, name in zip((-100, 0, 100), fruit, strict=True):
+    card = Sprite(fruit[name].resized(62, 62), x=x)
+    stage.add(card)
+    pictures[card] = name
+    card.on_click(pick)
 
 
-@reset_button.on_click
+@again.on_click
 def restart(event: Event[Button, None]) -> None:
-    global score
+    global score, order
     score = 0
-    title.text = "ORCHARD ORDERS    0 / 6"
-    hint.text = "Click the picture that matches the order."
-    set_order()
+    order = choice(list(fruit))
+    scoreboard.text = f"0 / {orders_to_fill}"
+    ticket.text = f"Find the {order}."
 
 
 if __name__ == "__main__":

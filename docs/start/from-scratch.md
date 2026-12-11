@@ -2,49 +2,59 @@
 
 [Home](../index.md) · [Set up Plocks](index.md)
 
-## Pick a character
+## Make a frog hop
 
-Run `plocks art`. Open **Characters**, pick a picture, and click **Copy code**.
-You can use the dinosaur below or paste in another character’s code. In **Tiles**,
-you can pick a picture for your floor the same way.
-
-## Make it hop
-
-Save this file as `hop.py`.
+Save this file as `frog_hop.py`.
 
 ```python
-from plocks import GamepadButton, Sprite, Stage, TileMap
-from plocks.art import characters, tiles
+from plocks import Sprite, Stage
+from plocks.art import characters
 
-stage = Stage()
-hero = Sprite(characters.dinosaur(), x=-70, y=-100)
-stage.add(hero)
+stage = Stage(background="skyblue")
+frog = Sprite(characters.frog())
+stage.add(frog)
 
-# Each g is one grass tile. The top of the floor is at y=-100.
+hop = frog.sequence()
+hop.glide_by(y=60, seconds=0.3)
+hop.glide_by(y=-60, seconds=0.3)
+hop.say("Boing!", seconds=0.7)
+frog.on_click(hop)
+
+if __name__ == "__main__":
+    stage.run()
+```
+
+Run `python frog_hop.py` and click the frog. Try changing “Boing!” to your own
+words. You can also run `plocks art`, pick a character, and paste its code
+where you see `characters.frog()`.
+
+The frog starts in the middle. The first glide says “go up 60 pixels from
+here.” The second says “go down 60 pixels from there.” To make a bigger hop,
+change the two numbers to `90` and `-90`.
+
+## Give your frog a floor
+
+Once your frog hops, add these lines after `stage.add(frog)`.
+
+```python
+from plocks import TileMap
+from plocks.art import tiles
+
+tile = 32
 floor = TileMap(
     rows=["ggggggggggggggg"],
     palette={"g": tiles.grass()},
-    tile_size=(32, 32),
-    x=-240,
-    y=-100,
+    tile_size=(tile, tile),
+    x=stage.world_bounds.left,
+    y=stage.world_bounds.bottom + tile,
 )
 stage.add(floor)
-
-# The script goes up, then comes back down.
-hop = hero.sequence()
-hop.glide_by(y=70, seconds=0.3)
-hop.glide_by(y=-70, seconds=0.3)
-hero.on_button_down(GamepadButton.A, hop)
-
-stage.run()
+frog.y = floor.bounds.top
 ```
 
-Run `python hop.py` and press **Space** to hop. Space is already mapped to
-player 1’s A button. All the pictures come with Plocks and work offline.
-
-Try changing both `70` values to `100`. Then try `characters.frog()` for the
-hero or `tiles.sand()` for the floor. Each `g` uses the picture named in
-`palette`, so one change gives the whole floor a new look.
+Each `g` draws one grass tile. The floor starts at the stage’s left edge and
+sits along the bottom. `floor.bounds.top` puts the frog’s feet on the grass.
+Try `tiles.sand()` to make a beach. The same hop now starts and ends on the floor.
 
 ## Bring your Scratch ideas with you
 
@@ -64,7 +74,7 @@ hero or `tiles.sand()` for the floor. Each `g` uses the picture named in
 
 Scratch calls a sprite’s pictures **costumes**. Plocks calls them **images**.
 Both stages start at 480 × 360, with `(0, 0)` in the middle. Here, `x` goes right
-and `y` goes up. That is why the first glide adds 70 and the second subtracts 70.
+and `y` goes up. The hop uses these directions to go up and come back down.
 
 Explore the other collections or learn how to build a longer game.
 [Built-in pictures](../art/library.md) · [Dino Dash course](../dino-run/index.md)

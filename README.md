@@ -35,14 +35,14 @@ Turn it on with the command for your computer.
 | macOS or Linux | `source .venv/bin/activate` |
 | Windows PowerShell | `.venv\Scripts\Activate.ps1` |
 
-Install Plocks from GitHub, then start **Sky Steps**.
+Install Plocks from GitHub, then try **Frog Hop**.
 
 ```sh
 python -m pip install --upgrade "https://github.com/vivsh/plocks/archive/refs/heads/main.zip"
-plocks run platformer
+plocks run frog_hop
 ```
 
-**Arrows** move the fox. **Space** jumps. **R** sends you back to the start.
+Click the frog to make it hop.
 Close the game window when you’re ready to write your own code.
 If you already have a Plocks checkout, run `python -m pip install -e .` from
 its root folder to install that copy. [More setup help](docs/start/index.md)
@@ -52,27 +52,16 @@ its root folder to install that copy. [More setup help](docs/start/index.md)
 Save this as `frog_hop.py` in your games folder.
 
 ```python
-from plocks import Sprite, Stage, TileMap
-from plocks.art import characters, tiles
+from plocks import Sprite, Stage
+from plocks.art import characters
 
 stage = Stage(background="skyblue")
-frog = Sprite(characters.frog(), y=-90)
+frog = Sprite(characters.frog())
 stage.add(frog)
 
-# Every g draws one grass tile.
-floor = TileMap(
-    rows=["ggggggggggggggg"],
-    palette={"g": tiles.grass()},
-    tile_size=(32, 32),
-    x=-240,
-    y=-90,
-)
-stage.add(floor)
-
-# Write the instructions in the order they should happen.
 hop = frog.sequence()
-hop.glide_by(y=70, seconds=0.3)
-hop.glide_by(y=-70, seconds=0.3)
+hop.glide_by(y=60, seconds=0.3)
+hop.glide_by(y=-60, seconds=0.3)
 hop.say("Boing!", seconds=0.7)
 frog.on_click(hop)
 
@@ -80,13 +69,10 @@ if __name__ == "__main__":
     stage.run()
 ```
 
-Run `python frog_hop.py` and click the frog. The script sends it up, brings it
-back to the floor, and shows a speech bubble.
-
-**Make it yours.** Change `70` and `-70` to `100` and `-100` for a bigger hop.
-Try `characters.robot()` for the sprite or `tiles.sand()` for the floor.
-Save the file and run it again to see what changed.
-[The first-hop lesson](docs/start/from-scratch.md)
+Run `python frog_hop.py` and click the frog. It hops and says “Boing!”
+Try changing the word in the speech bubble or swapping the frog for
+`characters.robot()`. Save the file and run it again.
+[Make the hop bigger and add a floor](docs/start/from-scratch.md)
 
 ## Scratch and Plocks
 
@@ -105,8 +91,8 @@ You can carry ideas from your Scratch projects straight into Python.
 | Broadcast a message | Give it a `Message` name, then use `broadcast(...)` |
 
 The middle of the stage is `(0, 0)`. Positive `x` goes right and positive `y`
-goes up. In the frog game, the first glide adds 70 to `y`. The second glide
-subtracts 70 to bring the frog home.
+goes up. The frog starts in the middle. The first glide moves it 60 pixels up and the
+second brings it back down.
 
 ## Art gallery
 
@@ -126,16 +112,16 @@ own characters or paint a level, try the [Pixelorama and Tiled lessons](docs/art
 
 ## Examples
 
-Each game lives in one Python file and uses the built-in pictures.
-Run `plocks examples` for the full list.
+Start with Frog Hop or Sky Post. Both use one click to start a script.
+Run `plocks examples` to list all eleven single-file games.
 
 | Try a game | What you’ll learn |
 | --- | --- |
-| [Sky Steps](examples/platformer.py) · `plocks run platformer` | Jump across platforms while a camera follows you |
+| [Frog Hop](examples/frog_hop.py) · `plocks run frog_hop` | Click a sprite to start a short script |
 | [Moss Maze](examples/maze_quest.py) · `plocks run maze_quest` | Find a path and collect lanterns |
 | [Tile Studio](examples/mural.py) · `plocks run mural` | Paint a level by changing tiles |
 | [Sky Post](examples/sky_mail.py) · `plocks run sky_mail` | Send a bird on a delivery script |
-| [Tide Pool Dash](examples/tide_pool.py) · `plocks run tide_pool` | Give two players their own keys |
+| [Orchard Orders](examples/orchard.py) · `plocks run orchard` | Match pictures and keep score |
 
 Pick one and change a rule. This makes an editable copy of Sky Post in a new
 folder called `my-game`.
@@ -146,8 +132,7 @@ cd my-game
 python main.py
 ```
 
-**Want a longer adventure?** Build Dino Dash one step at a time and learn how
-a game remembers its score. [All ten examples](examples/README.md) ·
+**Want a longer adventure?** Try Sky Steps or Tide Pool Dash, or build Dino Dash one step at a time. [All examples](examples/README.md) ·
 [Dino Dash course](docs/dino-run/index.md)
 
 ## Advanced projects

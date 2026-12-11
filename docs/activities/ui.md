@@ -11,7 +11,7 @@ plocks examples orchard --copy-to menu-game
 cd menu-game
 ```
 
-Open `main.py`. Find the score label and the New orders button. Change their colours or positions.
+Open `main.py`. Find the score label and the Play again button. Change their colours or positions.
 
 ## 2. Read the controls
 
@@ -42,17 +42,13 @@ score = Label("Coins: 0", position=(-220, 160), anchor=Anchor.TOP_LEFT)
 Import `Anchor` from `plocks`. Now a longer score keeps its top-left corner in
 place. All nine anchors work with labels, bars, buttons and panels.
 
-## 3. Try the pause button
+## 3. Try the Play again button
 
-Run `python main.py` and press P. Click Continue, or press Space to activate it.
-The game uses `stage.focus(resume)` to give the menu keyboard/gamepad control.
-Directional buttons choose a button; A activates it. Mouse presses work too.
+Get a few orders right, then click Play again. The `restart` function resets
+the score and picks a new order. Try changing the button's words.
 
-Button functions receive `Event[Button, None]`. They can change game objects,
-broadcast messages or resume the stage. Hiding the focused button releases focus.
-
-**Try this:** change the Continue button's text or `text_size`.
-Your existing `Canvas` drawings still work above these ordinary controls.
+Button functions receive `Event[Button, None]`. This function can use
+`event.target` to get the button that was clicked.
 
 ## Build your own menu
 

@@ -2,6 +2,7 @@
 
 from plocks import (
     AlertLevel,
+    Anchor,
     BodyType,
     Bounds,
     Box,
@@ -23,17 +24,9 @@ player.map_left_stick(left=Key.LEFT, right=Key.RIGHT)
 player.map_key(Key.R, GamepadButton.SELECT)
 stage.physics.gravity = (0, -720)
 
-for x, y in ((-255, 125), (15, 153), (258, 113), (554, 145), (730, 100)):
-    stage.add(Sprite(scenery.cloud().resized(134, 58), x=x, y=y, layer=-5, body_type=BodyType.NONE))
-for x, y, picture in (
-    (-322, -145, scenery.fir_tree()),
-    (0, -145, scenery.tree()),
-    (384, -145, scenery.bush()),
-    (690, -145, scenery.tree()),
-):
-    stage.add(Sprite(picture, x=x, y=y, layer=-3, body_type=BodyType.NONE))
-
 # Dots are gaps. The grass platforms are part of the same level as the soil.
+tile = 32
+view = stage.world_bounds
 world = TileMap(
     rows=[
         "." * 19 + "gggg" + "." * 14,
@@ -43,18 +36,35 @@ world = TileMap(
         "ddddddd....dddd...ddddddddddddddddddd",
     ],
     palette={"g": tiles.grass(), "d": tiles.dirt()},
-    tile_size=(32, 32),
-    x=-360,
+    tile_size=(tile, tile),
+    x=view.left,
     y=-48,
     solid={"g", "d"},
 )
 stage.add(world)
-hero = Sprite(characters.fox(), x=-268, y=-143, shape=Box(34, 42, center=(0, 21)))
-flag = Sprite(items.flag(), x=760, y=-128, body_type=BodyType.NONE)
-for actor in (flag, hero):
-    stage.add(actor)
+# Put the fox's feet on the first platform and the flag on the last one.
+start_x, ground_center = world.cell_center(row=3, column=2)
+ground_top = ground_center + tile / 2
+start = (start_x, ground_top)
+finish_x, _ = world.cell_center(row=3, column=35)
+hero = Sprite(characters.fox(), shape=Box(34, 42, center=(0, 21)))
+hero.position = start
+flag = Sprite(
+    items.flag().with_anchor(Anchor.BOTTOM_CENTER),
+    x=finish_x,
+    y=ground_top,
+    body_type=BodyType.NONE,
+)
+stage.add(hero)
+stage.add(flag)
 hero.body.rotation_locked = True
-stage.follow(hero, offset=(-100, 0), bounds=Bounds(-360, -220, 824, 220))
+
+cloud = scenery.cloud().resized(134, 58)
+for x in range(-240, int(world.bounds.right), 240):
+    stage.add(Sprite(cloud, x=x, y=120, layer=-1, body_type=BodyType.NONE))
+
+camera_bounds = Bounds(world.bounds.left, view.bottom, world.bounds.right, view.top)
+stage.follow(hero, offset=(-100, 0), bounds=camera_bounds)
 stage.add(Label("SKY STEPS  /  Reach the flag", position=(0, 196), color="#173b4d", size=27))
 footer = Panel(position=(0, -202), width=720, height=36, color="#173b4d")
 footer.add(Label("Arrows to run   ·   Space to jump   ·   R to reset", size=21))
@@ -62,7 +72,7 @@ stage.add(footer)
 
 
 def restart() -> None:
-    hero.position = (-268, -143)
+    hero.position = start
     hero.body.velocity = (0, 0)
 
 

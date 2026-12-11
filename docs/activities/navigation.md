@@ -32,7 +32,7 @@ This is for walking through top-down maps; it does not plan platform jumps.
 
 ## 3. Make it yours
 
-Change `speed=180` to `speed=100`. Edit a `#` in the map into a `.` to open a door.
+Change `speed=175` to `speed=100`. Edit a `#` in the map into a `.` to open a door.
 Save and run again. A new route sees your edited map; an old route stays unchanged.
 
 You can also put `follow_path` inside `hero.sequence()` or `hero.repeat()`.

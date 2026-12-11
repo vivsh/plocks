@@ -28,6 +28,7 @@ from plocks._scripts import _trigger
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 NAMES = (
     "clone_blaster",
+    "frog_hop",
     "maze_quest",
     "mural",
     "orchard",
@@ -85,7 +86,7 @@ def test_example_renders_without_external_art(
     stage._target = pygame.display.set_mode((stage.width, stage.height))
     tick(stage, 45)
     frame(stage)
-    assert stage._target.get_bounding_rect().size == (720, 440)
+    assert stage._target.get_bounding_rect().size == (stage.width, stage.height)
 
 
 def test_platformer_route_reaches_flag(play: Callable[[str], dict[str, object]]) -> None:
@@ -141,33 +142,45 @@ def test_lighthouse_delivery_can_land_on_the_pier(play: Callable[[str], dict[str
 def test_mural_brush_paints_and_clear_erases(play: Callable[[str], dict[str, object]]) -> None:
     game = play("mural")
     stage, map_ = cast(Stage, game["stage"]), cast(TileMap, game["world"])
-    click(stage, (292, 90))
-    click(stage, map_.cell_center(row=0, column=0))
+    first_cell = map_.cell_center(row=0, column=0)
+    click(stage, first_cell)
     assert map_.get_tile(row=0, column=0) == "w"
+    click(stage, cast(Button, game["choose"]).position)
+    click(stage, first_cell)
+    assert map_.get_tile(row=0, column=0) == "g"
+    stage._pending.append((first_cell, MouseButton.RIGHT))
+    tick(stage, 2)
+    assert map_.get_tile(row=0, column=0) == "s"
+    click(stage, map_.cell_center(row=0, column=1))
     click(stage, cast(Button, game["clear"]).position)
-    assert map_.get_tile(row=0, column=0) is None
+    assert map_.get_tile(row=0, column=1) == "s"
 
 
 def test_orchard_answers_six_orders(play: Callable[[str], dict[str, object]]) -> None:
     game = play("orchard")
-    stage, title = cast(Stage, game["stage"]), cast(Label, game["title"])
+    stage = cast(Stage, game["stage"])
+    scoreboard = cast(Label, game["scoreboard"])
     pictures = cast(dict[Sprite, str], game["pictures"])
-    # Handler globals hold the newly shuffled order after every correct guess.
+    # The next order is chosen after every correct guess.
     state = cast(Callable[..., object], game["pick"]).__globals__
     for _ in range(6):
         basket = next(actor for actor, picture in pictures.items() if picture == state["order"])
         click(stage, basket.position)
-    assert "6 / 6" in title.text
+    assert scoreboard.text == "6 / 6"
+    click(stage, cast(Button, game["again"]).position)
+    assert scoreboard.text == "0 / 6"
 
 
 def test_sky_post_delivers_and_returns(play: Callable[[str], dict[str, object]]) -> None:
     game = play("sky_mail")
     stage, bird = cast(Stage, game["stage"]), cast(Sprite, game["bird"])
-    click(stage, cast(Button, game["high"]).position)
-    tick(stage, 89)
-    assert bird.x == pytest.approx(228)
-    tick(stage, 200)
-    assert bird.position == pytest.approx((-270, -54))
+    mailbox = cast(Sprite, game["mailbox"])
+    home = bird.position
+    click(stage, mailbox.bounds.center)
+    tick(stage, 67)
+    assert bird.x == pytest.approx(mailbox.x)
+    tick(stage, 120)
+    assert bird.position == pytest.approx(home)
 
 
 def test_signal_station_accepts_typed_messages_from_buttons(

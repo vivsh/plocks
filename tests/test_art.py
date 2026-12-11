@@ -4,13 +4,14 @@ import runpy
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from re import DOTALL, findall
 from typing import cast
 
 import pygame
 import pytest
 
-from plocks import Image, Sprite, Stage, TileMap
-from plocks._runtime import _key, advance, close
+from plocks import Image, MouseButton, Sprite, Stage, TileMap
+from plocks._runtime import advance, close
 from plocks.art import characters, items, scenery, tiles
 from plocks.cli import main
 
@@ -58,30 +59,41 @@ def test_gallery_selects_and_copies_from_multiple_pages(monkeypatch: pytest.Monk
     assert rendered and pygame.display.get_surface() is None
 
 
-def test_first_game_hops_on_space_from_an_empty_folder(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("with_floor", [False, True])
+def test_first_game_hops_on_click_from_an_empty_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, with_floor: bool
 ) -> None:
-    guide = Path(__file__).parents[1] / "docs/start/from-scratch.md"
-    program = guide.read_text().split("```python\n", 1)[1].split("```", 1)[0]
+    root = Path(__file__).parents[1]
+    guide = root / "docs/start/from-scratch.md"
+    program, floor_code = findall(r"```python\n(.*?)```", guide.read_text(), DOTALL)
+    assert (root / "examples/frog_hop.py").read_text() == program
+    if with_floor:
+        after_add = "stage.add(frog)\n"
+        program = program.replace(after_add, f"{after_add}\n{floor_code}", 1)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(Stage, "run", lambda self: None)
     script = tmp_path / "hop.py"
     script.write_text(program)
     game = runpy.run_path(str(script), run_name="__main__")
     stage = cast(Stage, game["stage"])
-    hero = cast(Sprite, game["hero"])
-    floor = cast(TileMap, game["floor"])
+    frog = cast(Sprite, game["frog"])
     try:
-        assert hero.y == floor.bounds.top == -100
-        assert floor.palette["g"].width == 32
+        start_y = frog.y
+        if with_floor:
+            floor = cast(TileMap, game["floor"])
+            assert start_y == floor.bounds.top
+            assert floor.palette["g"].width == 32
+        else:
+            assert frog.position == (0, 0)
+
         stage._state = "running"
         stage._last_wall = 0
-        _key(stage, pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE))
+        stage._pending.append((frog.bounds.center, MouseButton.LEFT))
         for tick in range(1, 14):
             advance(stage, tick / 60)
-        assert hero.y > -75
+        assert frog.y > start_y + 25
         for tick in range(14, 50):
             advance(stage, tick / 60)
-        assert hero.y == pytest.approx(floor.bounds.top)
+        assert frog.y == pytest.approx(start_y)
     finally:
         close(stage)

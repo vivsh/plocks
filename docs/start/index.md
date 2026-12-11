@@ -34,14 +34,14 @@ In your terminal, run:
 ```sh
 python -m pip install --upgrade "https://github.com/vivsh/plocks/archive/refs/heads/main.zip"
 plocks examples
-plocks run platformer
+plocks run frog_hop
 ```
 
-Use the **arrows** to move and **Space** to jump. Can you reach the gold flag?
+Click the frog to make it hop. To try a bigger game, run `plocks run platformer`.
 Close the game window before starting another game.
 
 Plocks is not on PyPI yet, so this installs directly from GitHub. Its example
-games, pictures and sounds are included. Run them from any folder.
+games and pictures are included. Run them from any folder.
 It already includes the tools it needs; you do not need a separate pygame install.
 
 ## 4. Make your first hop

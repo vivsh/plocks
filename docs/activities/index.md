@@ -35,7 +35,7 @@ For the code activities, use the [Dino Dash download](../dino-run/assets.md).
 | Paint a level from tiles | [Tiled activity](../art/tiled.md) |
 | Scroll a big world | [Sky Steps](../../examples/platformer.py) |
 | Add a sound or a score | [Finish Dino Dash](../dino-run/05-finish-game.md) |
-| Draw a grid | [Tile Studio](../../examples/mural.py) |
+| Paint tile cells with the mouse | [Tile Studio](../../examples/mural.py) |
 | Draw a rope and pivot | [Lighthouse Delivery](../../examples/swing_lab.py) |
 
 **Small challenge:** pick one idea and add it to a game you already like.
