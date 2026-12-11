@@ -463,6 +463,51 @@ def test_circle_collider_uses_surface_point_not_picture_rectangle(arena: Stage) 
     assert hits[0].normal == pytest.approx((-1, 0))
 
 
+def test_circle_tangent_to_lower_tile_wins_over_overlapping_neighbor(arena: Stage) -> None:
+    """A confirmed overlap in one cell must leave a neighbor eligible for tangency."""
+    hero = Sprite(Image.circle(5), x=13 + 1e-9, y=4, body_type=BodyType.KINEMATIC)
+    terrain = TileMap(["##"], {"#": hero.image}, tile_size=(10, 10), solid={"#"})
+    arena.add(terrain)
+    arena.add(hero)
+    hero.body.shape = Circle(5)
+    hits: list[Collision] = []
+
+    @hero.on_collision
+    def landed(event: Event[Sprite, Collision]) -> None:
+        hits.append(event.data)
+
+    # Overlap cell 1 and graze the corner of cell 0 within the tangency tolerance.
+    tick(arena, 2)
+    assert len(hits) == 1 and hits[0].target is terrain and hits[0].cell == (0, 0)
+    assert hits[0].point == pytest.approx((10, 0))
+    assert hits[0].normal == pytest.approx((0.6, 0.8))
+
+
+def test_circle_sensor_overlap_and_exact_recontact(arena: Stage) -> None:
+    ball = Sprite(Image.circle(5), body_type=BodyType.KINEMATIC)
+    zone = Sprite(ball.image, x=8, body_type=BodyType.STATIC)
+    arena.add(ball)
+    arena.add(zone)
+    ball.body.shape = zone.body.shape = Circle(5)
+    zone.body.sensor = True
+    hits: list[Collision] = []
+
+    @ball.on_collision
+    def entered(event: Event[Sprite, Collision]) -> None:
+        hits.append(event.data)
+
+    tick(arena, 2)
+    ball.x = -10
+    tick(arena)
+    ball.x = -2
+    tick(arena, 2)
+    assert [hit.target for hit in hits] == [zone, zone]
+    for hit in hits:
+        assert hit.cell is None
+        assert hit.point == pytest.approx((3, 0))
+        assert hit.normal == pytest.approx((-1, 0))
+
+
 def test_pause_inside_hit_stops_remaining_batch_and_visual_phase(arena: Stage) -> None:
     hero = Sprite(Image.rectangle(10, 10), body_type=BodyType.KINEMATIC)
     left = Sprite(hero.image, x=-8, body_type=BodyType.STATIC)

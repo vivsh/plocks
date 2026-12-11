@@ -150,9 +150,12 @@ def _actor_contacts(
     body.each_arbiter(collect)
     if failures:
         raise failures[0]
+    # Different tiles share a body, so track exact shape pairs within this sample.
+    confirmed: set[tuple[pymunk.Shape, pymunk.Shape]] = set()
     for native_mine, native_other, contact_point, contact_normal in raw:
         if _allowed(world, native_mine, native_other, True, owners):
             record(native_other, contact_point, contact_normal)
+            confirmed.add((native_mine, native_other))
     for mine in body.shapes:
         mine.cache_bb()
         for hit in _space(world).shape_query(mine):
@@ -169,10 +172,13 @@ def _actor_contacts(
             elif mine.collision_type == _ONE_WAY:
                 normal = (0.0, -1.0)
             record(other, (float(point.x), float(point.y)), normal)
+            confirmed.add((mine, other))
         # Chipmunk excludes zero-depth circle tangency from shape_query. Use the
         # existing configuration-space geometry only for these rounded pairs.
         for candidate in _space(world).bb_query(mine.cache_bb(), mine.filter):
             if not isinstance(mine, pymunk.Circle) and not isinstance(candidate, pymunk.Circle):
+                continue
+            if (mine, candidate) in confirmed:
                 continue
             if not _allowed(world, mine, candidate, False, owners):
                 continue
