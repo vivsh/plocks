@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from itertools import groupby
 from typing import TYPE_CHECKING
 
 from .errors import StageError
@@ -19,6 +20,31 @@ if TYPE_CHECKING:
     from .stage import Stage
 
 _MAX_CONTACTS = 8192
+
+type _Episode = tuple[Actor, CastTarget, str | None]
+type _Impact = tuple[Actor, Collision, str | None, int]
+type _Channels = tuple[bool, frozenset[str]]
+
+
+def _channels(stage: Stage) -> dict[Actor, _Channels]:
+    """Derive the generic and group-specific episodes needed by each receiver."""
+    selections: dict[Actor, _Channels] = {}
+    for handler, groups in stage._hit_handlers:
+        if handler.actor is not None:
+            generic, names = selections.get(handler.actor, (False, frozenset()))
+            selections[handler.actor] = (
+                generic or groups is None,
+                names if groups is None else names | groups,
+            )
+    return selections
+
+
+def _episode_keys(actor: Actor, collision: Collision, channels: _Channels) -> Iterable[_Episode]:
+    generic, names = channels
+    if generic:
+        yield actor, collision.target, None
+    if collision.body_group is not None and collision.body_group in names:
+        yield actor, collision.target, collision.body_group
 
 
 def _supported(platform: pymunk.Shape, actor: pymunk.Shape, slop: float) -> bool:
@@ -41,7 +67,7 @@ def _allowed(
     owners: dict[pymunk.Body, CastTarget],
 ) -> bool:
     """Borrow current filters, linked-pair rules and one-way acceptance."""
-    from ._combat import _groups_allow
+    from ._combat import _pair
     from ._physics import _ONE_WAY, _space
     from .tiling import TileMap
 
@@ -52,16 +78,8 @@ def _allowed(
     # Private containment walls have no public collision target.
     if source is None or isinstance(source, TileMap) or target is None:
         return False
-    if not _groups_allow(source.body, None if isinstance(target, TileMap) else target.body):
+    if not _pair(world, mine, other, owners):
         return False
-    for link in world._connections:
-        bodies = tuple(
-            end._transform._native
-            for end in link._endpoints
-            if not isinstance(end, tuple) and isinstance(end._transform, Body)
-        )
-        if not link.collide and a in bodies and b in bodies:
-            return False
     if native:
         return True
     slop = float(_space(world).collision_slop)
@@ -94,12 +112,14 @@ def _actor_contacts(
     world: Physics,
     actor: Actor,
     owners: dict[pymunk.Body, CastTarget],
-    result: dict[tuple[Actor, CastTarget], Collision],
+    result: dict[_Episode, Collision],
+    channels: _Channels,
 ) -> None:
     """Collect one receiver synchronously; never leak a native callback exception."""
     import pymunk
 
     from ._casts import _cell
+    from ._combat import _target_group
     from ._physics import _ONE_WAY, _space
     from .tiling import TileMap
 
@@ -114,10 +134,11 @@ def _actor_contacts(
         if target is None or target is actor:
             return
         cell = _cell(target, other) if isinstance(target, TileMap) else None
-        key = actor, target
-        old = result.get(key)
-        if old is None or (cell or (-1, -1)) < (old.cell or (-1, -1)):
-            result[key] = Collision(target, point, normal, cell)
+        collision = Collision(target, point, normal, cell, _target_group(target, cell))
+        for key in _episode_keys(actor, collision, channels):
+            old = result.get(key)
+            if old is None or (cell or (-1, -1)) < (old.cell or (-1, -1)):
+                result[key] = collision
         if len(result) > _MAX_CONTACTS:
             raise StageError("Physical contacts exceeded the 8192-pair limit")
 
@@ -188,7 +209,7 @@ def _actor_contacts(
                 record(candidate, tangent_point, tangent_normal)
 
 
-def _contacts(stage: Stage) -> dict[tuple[Actor, CastTarget], Collision]:
+def _contacts(stage: Stage, channels: dict[Actor, _Channels]) -> dict[_Episode, Collision]:
     """Combine accepted solver evidence with exact non-solver/sensor geometry."""
     world = stage._physics
     if world is None or not stage._hit_handlers:
@@ -203,53 +224,53 @@ def _contacts(stage: Stage) -> dict[tuple[Actor, CastTarget], Collision]:
             if terrain.native is not None
         }
     )
-    receivers = tuple(dict.fromkeys(h.actor for h, _ in stage._hit_handlers if h.actor is not None))
-    result: dict[tuple[Actor, CastTarget], Collision] = {}
-    for actor in receivers:
+    result: dict[_Episode, Collision] = {}
+    for actor, selected in channels.items():
         if actor._stage is stage and isinstance(actor._transform, Body):
-            _actor_contacts(world, actor, owners, result)
+            _actor_contacts(world, actor, owners, result, selected)
     return result
 
 
 def _sample(
     stage: Stage,
     swept: tuple[tuple[Body, Collision], ...],
-    seen: set[tuple[Actor, CastTarget]],
-) -> tuple[tuple[Actor, Collision], ...]:
-    """Advance episode history and queue at most one event per pair in this tick."""
+    seen: set[_Episode],
+    substep: int,
+) -> tuple[_Impact, ...]:
+    """Advance owner and group episodes, once per channel per tick."""
     from .puppets import Puppet
     from .sprites import Sprite
 
     previous = stage._hit_contacts
-    current = _contacts(stage)
-    registered: set[Actor | None] = {h.actor for h, _ in stage._hit_handlers} if swept else set()
+    channels = _channels(stage)
+    current = _contacts(stage, channels)
     events = {key: collision for key, collision in current.items() if key not in previous}
     for body, collision in swept:
         actor, target = body._actor, collision.target
         blocking = not isinstance(target, (Sprite, Puppet)) or not target.body.sensor
-        key = actor, target
-        if actor in registered and (blocking or key not in previous):
-            events[key] = collision
-        if isinstance(target, (Sprite, Puppet)) and target in registered:
-            key = target, actor
+        for key in _episode_keys(actor, collision, channels.get(actor, (False, frozenset()))):
             if blocking or key not in previous:
-                nx, ny = collision.normal
-                events[key] = Collision(actor, collision.point, (-nx, -ny), None)
+                events[key] = collision
+        if isinstance(target, (Sprite, Puppet)):
+            nx, ny = collision.normal
+            reverse = Collision(actor, collision.point, (-nx, -ny), None, actor.body_group)
+            for key in _episode_keys(target, reverse, channels.get(target, (False, frozenset()))):
+                if blocking or key not in previous:
+                    events[key] = reverse
     order = {obj: index for index, obj in enumerate(stage._members)} if events else {}
-    output = tuple(
-        (actor, events[actor, other])
-        for actor, other in sorted(events, key=lambda pair: (order[pair[0]], order[pair[1]]))
-        if (actor, other) not in seen
+    ordered = sorted(
+        events, key=lambda key: (order[key[0]], order[key[1]], key[2] is not None, key[2] or "")
     )
-    seen.update((actor, collision.target) for actor, collision in output)
+    output = tuple((key[0], events[key], key[2], substep) for key in ordered if key not in seen)
+    seen.update((actor, collision.target, channel) for actor, collision, channel, _ in output)
     if len(current) > _MAX_CONTACTS or len(seen) > _MAX_CONTACTS:
         raise StageError("Physical contacts exceeded the 8192-pair/event limit")
     stage._hit_contacts = set(current)
     return output
 
 
-def _dispatch(stage: Stage, impacts: tuple[tuple[Actor, Collision], ...]) -> None:
-    """Deliver after stepping; callbacks may safely remove either collision owner."""
+def _dispatch(stage: Stage, impacts: tuple[_Impact, ...]) -> None:
+    """Deliver captured episodes in registration order for each receiver/owner."""
     from ._scripts import _trigger
     from .tiling import TileMap
 
@@ -259,25 +280,21 @@ def _dispatch(stage: Stage, impacts: tuple[tuple[Actor, Collision], ...]) -> Non
     for handler, groups in stage._hit_handlers:
         if handler.actor is not None:
             handlers.setdefault(handler.actor, []).append((handler, groups))
-    for actor, collision in impacts:
-        target = collision.target
-        if target._stage is not stage:
-            continue
-        if isinstance(target, TileMap):
-            other_group = "terrain"
-        elif isinstance(target._transform, Body):
-            other_group = target._transform._collision_group
-        else:
-            continue
+    for (_, actor, target), items in groupby(
+        impacts, key=lambda impact: (impact[3], impact[0], impact[1].target)
+    ):
+        batch = tuple(items)
         for handler, groups in handlers.get(actor, ()):
-            if not stage.running or stage.paused:
-                return
-            if (
-                actor._stage is stage
-                and target._stage is stage
-                and (groups is None or other_group in groups)
-            ):
-                _trigger(stage, handler, collision)
+            for _, collision, channel, _ in batch:
+                if not stage.running or stage.paused:
+                    return
+                if (
+                    actor._stage is stage
+                    and target._stage is stage
+                    and (isinstance(target, TileMap) or isinstance(target._transform, Body))
+                    and (channel is None if groups is None else channel in groups)
+                ):
+                    _trigger(stage, handler, collision)
 
 
 def _prune(stage: Stage, owner: CastTarget) -> None:

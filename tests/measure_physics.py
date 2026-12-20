@@ -16,7 +16,7 @@ from plocks._scripts import _count, _sample, _step
 
 
 def main() -> None:
-    stage = Stage(640, 400, physics=True)
+    stage = Stage(640, 400)
     stage._target = pygame.display.set_mode((640, 400))
     stage._state = "running"
     tile = PillowImage.new("RGBA", (32, 32), "forestgreen")
@@ -26,6 +26,7 @@ def main() -> None:
             PillowImage.new("RGBA", (12, 12), "orange"),
             x=(index % 20) * 25 - 250,
             y=(index // 20) * 20,
+            body_type=BodyType.DYNAMIC,
         )
         stage.add(actor)
         if index < 20:

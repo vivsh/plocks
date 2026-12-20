@@ -41,18 +41,18 @@ plocks run clone_blaster
 ## Make friendly shots
 
 ```python
-from plocks import Circle
+from plocks import BodyType, Circle
 
-hero = Sprite(hero_image, collision_group="player")
+hero = Sprite(hero_image, body_type=BodyType.DYNAMIC, body_group="player")
 bullet = Sprite(
     bullet_image, shape=Circle(6), projectile=True,
-    collision_group="player-shot", collides_with=["enemy", "terrain"],
+    body_group="player-shot", collides_with=["enemy", "terrain"],
 )
 stage.add(hero)
 stage.add(bullet)
 ```
 
-Give enemy sprites `collision_group="enemy"`. Tiles already belong to `"terrain"`.
+Give enemy sprites `body_group="enemy"`. Tiles use `"terrain"` unless you give them different body groups.
 `collides_with` picks which groups a body can hit. Both bodies must allow the pair.
 Copies inherit these settings.
 

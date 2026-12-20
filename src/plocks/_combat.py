@@ -2,21 +2,25 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from math import sqrt
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
+from ._containment import _BOUNDARY
+from ._containment import _pair as boundary_pair
+from .contacts import Contact, _resolve_contact
 from .errors import PhysicsError, StageError
 from .geometry import _number, _positive
-from .physics import _native
+from .physics import Body, _native
 from .queries import CastIgnore, CastTarget
+from .tiling import TileMap
 
 if TYPE_CHECKING:
     import pymunk
 
     from ._commands import Actor
     from .actions import Action
-    from .physics import Body, Physics
+    from .physics import Physics
 
 
 def _walk(body: Body, speed: float, current: Action | None = None) -> None:
@@ -102,40 +106,155 @@ def _wake(world: Physics) -> None:
         _native(body).activate()
 
 
-def _pair(world: Physics, first: pymunk.Body, second: pymunk.Body) -> bool:
-    """Borrow named rules; terrain has no Python collision-configuration owner."""
-    from ._containment import _pair as boundary_pair
-
-    boundary = boundary_pair(world, first, second)
-    if boundary is not None:
-        return boundary
-    a = next((body for body in world._bodies if body._native is first), None)
-    b = next((body for body in world._bodies if body._native is second), None)
-    return _groups_allow(a, b)
+type _ContactConfig = tuple[str, frozenset[str] | None, Mapping[str, Contact]]
 
 
-def _groups_allow(a: Body | None, b: Body | None) -> bool:
-    """Apply both owners' named filters, using the terrain group for a tile map."""
-    ag, bg = (
-        ("terrain" if a is None else a._collision_group),
-        ("terrain" if b is None else b._collision_group),
+def _target_group(target: CastTarget, cell: tuple[int, int] | None) -> str:
+    """Read the actual group of an actor or physical tile."""
+    if isinstance(target, TileMap):
+        key = None if cell is None else target._cells[cell[0]][cell[1]]
+        return "terrain" if key is None else target.body_groups.get(key, "terrain")
+    return target.body_group
+
+
+def _contact_config(
+    world: Physics,
+    shape: pymunk.Shape,
+    owners: Mapping[pymunk.Body, CastTarget] | None,
+) -> _ContactConfig:
+    """Borrow the group, eligibility and local rules of one registered shape."""
+    native = shape.body
+    assert native is not None
+    target: CastTarget
+    if owners is None:
+        body = next((body for body in world._bodies if body._native is native), None)
+        if body is not None:
+            return body._body_group, body._collides_with, body._actor.contact_with
+        target = next(t.tilemap for t in world._terrain if t.native is native)
+    else:
+        target = owners[native]
+    if not isinstance(target, TileMap):
+        body = target.body
+        return body._body_group, body._collides_with, target.contact_with
+    if not target.body_groups and not target.contact_with:
+        return "terrain", None, {}
+    from ._casts import _cell
+
+    row, column = _cell(target, shape)
+    key = target._cells[row][column]
+    assert key is not None
+    return target.body_groups.get(key, "terrain"), None, target.contact_with.get(key, {})
+
+
+def _groups_allow(a: _ContactConfig, b: _ContactConfig) -> bool:
+    """Both physical owners must admit the other's actual group."""
+    ag, accepts_a, _ = a
+    bg, accepts_b, _ = b
+    return (accepts_a is None or bg in accepts_a) and (accepts_b is None or ag in accepts_b)
+
+
+def _pair_config(
+    world: Physics,
+    first: pymunk.Shape,
+    second: pymunk.Shape,
+    owners: Mapping[pymunk.Body, CastTarget] | None = None,
+) -> tuple[_ContactConfig | None, _ContactConfig | None] | None:
+    """Check eligibility, then return the two configurations (None for private walls)."""
+    a, b = first.body, second.body
+    if a is None or b is None or a is b:
+        return None
+    if first.collision_type == _BOUNDARY or second.collision_type == _BOUNDARY:
+        boundary = boundary_pair(world, a, b)
+        return (None, None) if boundary else None
+    for link in world._connections:
+        bodies = tuple(
+            end._transform._native
+            for end in link._endpoints
+            if not isinstance(end, tuple) and isinstance(end._transform, Body)
+        )
+        if not link.collide and a in bodies and b in bodies:
+            return None
+    mine = _contact_config(world, first, owners)
+    other = _contact_config(world, second, owners)
+    return (mine, other) if _groups_allow(mine, other) else None
+
+
+def _pair(
+    world: Physics,
+    first: pymunk.Shape,
+    second: pymunk.Shape,
+    owners: Mapping[pymunk.Body, CastTarget] | None = None,
+) -> bool:
+    """Check the same shape-level eligibility used by the native solver."""
+    return _pair_config(world, first, second, owners) is not None
+
+
+def _contact_handlers(space: pymunk.Space) -> tuple[pymunk.CollisionHandler, ...]:
+    """Borrow the existing solver callbacks that share pair/material rules."""
+    from ._physics import _ONE_WAY
+
+    return (
+        space.add_default_collision_handler(),
+        space.add_collision_handler(_ONE_WAY, 0),
+        space.add_collision_handler(_BOUNDARY, 0),
+        space.add_collision_handler(_BOUNDARY, _ONE_WAY),
     )
-    return (a is None or a._collides_with is None or bg in a._collides_with) and (
-        b is None or b._collides_with is None or ag in b._collides_with
-    )
+
+
+def _step_native(world: Physics, dt: float) -> None:
+    """Keep callback failures in step-local scratch and raise outside Pymunk."""
+    from ._physics import _space
+
+    space = _space(world)
+    failures: list[BaseException] = []
+    handlers = _contact_handlers(space)
+    for handler in handlers:
+        handler.data["plocks_step_failures"] = failures
+    try:
+        space.step(dt)
+    except BaseException as error:
+        if failures:
+            raise failures[0] from error
+        raise
+    finally:
+        for handler in handlers:
+            del handler.data["plocks_step_failures"]
+    if failures:
+        raise failures[0]
 
 
 def _install_filter(world: Physics) -> None:
-    """Install one stateless pair test, preserving native one-way begin semantics."""
-    from ._containment import _BOUNDARY
-    from ._physics import _ONE_WAY, _space
+    """Install the shared pair/material test while preserving one-way begin."""
+    from ._physics import _space
 
-    def accept(arbiter: pymunk.Arbiter, space: pymunk.Space, data: object) -> bool:
-        a, b = arbiter.shapes
-        return a.body is not None and b.body is not None and _pair(world, a.body, b.body)
+    def accept(arbiter: pymunk.Arbiter, space: pymunk.Space, data: dict[str, object]) -> bool:
+        try:
+            a, b = arbiter.shapes
+            pair = _pair_config(world, a, b)
+            if pair is None:
+                return False
+            mine, other = pair
+            if mine is None or other is None:
+                return True
+            if not world._contact_rules and not mine[2] and not other[2]:
+                # Native resets these properties at each contact update.
+                return True
+            friction, bounce, _ = _resolve_contact(
+                world._contact_rules, mine[0], other[0], mine[2], other[2]
+            )
+            arbiter.friction = a.friction * b.friction if friction is None else friction
+            arbiter.restitution = a.elasticity * b.elasticity if bounce is None else bounce
+            return True
+        except BaseException as error:
+            del arbiter
+            failures = cast(list[BaseException] | None, data.get("plocks_step_failures"))
+            if failures is None:
+                raise
+            if failures:
+                failures[0].add_note(f"Additional native contact failure: {error!r}")
+            else:
+                failures.append(error)
+            return False
 
-    space = _space(world)
-    space.add_default_collision_handler().pre_solve = accept
-    space.add_collision_handler(_ONE_WAY, 0).pre_solve = accept
-    space.add_collision_handler(_BOUNDARY, 0).pre_solve = accept
-    space.add_collision_handler(_BOUNDARY, _ONE_WAY).pre_solve = accept
+    for handler in _contact_handlers(_space(world)):
+        handler.pre_solve = accept

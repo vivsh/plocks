@@ -7,7 +7,6 @@ from math import ceil, degrees, hypot, inf, isfinite, radians
 from typing import TYPE_CHECKING
 
 from .errors import PhysicsError
-from .events import Collision
 from .geometry import Point, _Placement, _point, _positive
 from .physics import Body, BodyType, Box, Circle, Physics, _native
 from .sprites import Sprite
@@ -15,6 +14,7 @@ from .sprites import Sprite
 if TYPE_CHECKING:
     import pymunk
 
+    from ._collisions import _Impact
     from ._commands import Actor
     from ._operations import _Request
     from .imaging import Image
@@ -158,7 +158,7 @@ def _can_fit(body: Body, definition: Box | Circle) -> bool:
                 continue
             from ._combat import _pair
 
-            if other.body is None or not _pair(body._world, native, other.body):
+            if other.body is None or not _pair(body._world, next(iter(native.shapes)), other):
                 continue
             if other.collision_type == _ONE_WAY:
                 top = other.cache_bb().top
@@ -208,7 +208,9 @@ def _default_shape(actor: Actor, *, pose: Pose | None = None) -> Box:
 def _attach(world: Physics, actor: Actor) -> None:
     import pymunk
 
-    role = actor.body_type
+    from .physics import _role_for
+
+    role = _role_for(actor, world._stage)
     if role is BodyType.NONE:
         return
     initial_shape = actor._initial_shape
@@ -227,14 +229,14 @@ def _attach(world: Physics, actor: Actor) -> None:
     )
     shape = _shape(native, definition, actor.scale, one_way=_one_way(actor))
     shape.sensor = actor._projectile
-    shape.friction, shape.elasticity = 0.7, 0
+    shape.friction, shape.elasticity = (0.7 if world._stage._legacy_physics else 0), 0
     _space(world).add(native, shape)
     body = object.__new__(Body)
     body._actor, body._world, body._native, body._shape = actor, world, native, definition
     body._boundary_native = None
     body._auto_shape = initial_shape is None
     body._drag = (0, 0)
-    body._collision_group = actor._collision_group
+    body._body_group = actor._body_group
     body._collides_with = actor._collides_with
     body._projectile = actor._projectile
     world._bodies.append(body)
@@ -265,7 +267,8 @@ def _replace_shape(body: Body, definition: Box | Circle, scale: float) -> None:
     from ._connections import _anchor_changes, _apply_anchors
 
     changes = _anchor_changes(body, scale)
-    friction, bounce, sensor = body.friction, body.bounce, body.sensor
+    original = next(iter(native.shapes))
+    friction, bounce, sensor = original.friction, original.elasticity, original.sensor
     replacement = _shape(native, definition, scale, one_way=_one_way(body._actor))
     replacement.friction, replacement.elasticity = friction, bounce
     replacement.sensor = sensor
@@ -316,7 +319,6 @@ def _retire(body: Body) -> None:
     placement = _Placement(
         (float(native.position.x), float(native.position.y)),
         (90 - degrees(native.angle)) % 360,
-        body.body_type,
     )
     space = _space(body._world)
     shapes = tuple(shape for shape in native.shapes if shape.space is space)
@@ -338,37 +340,43 @@ def _close(world: Physics) -> None:
         _retire(body)
     for terrain in tuple(world._terrain):
         _remove_terrain(world, terrain.tilemap)
+    world._contact_rules.clear()
     world._space = None
 
 
-def _contacts(body: Body) -> list[tuple[pymunk.Body, Point, Point]]:
+def _contacts(
+    body: Body, owners: dict[pymunk.Body, CastTarget] | None = None
+) -> list[tuple[pymunk.Shape, Point, Point]]:
+    """Return fresh solver contact geometry without retaining native arbiters."""
+    from ._combat import _pair
+
     native = _native(body)
-    contacts: list[tuple[pymunk.Body, Point, Point]] = []
+    contacts: list[tuple[pymunk.Shape, Point, Point]] = []
+    pairs: list[tuple[pymunk.Shape, pymunk.Shape]] = []
 
     def collect(arbiter: pymunk.Arbiter) -> None:
         a, b = arbiter.shapes
-        mine, other = (a, b) if a.body is native else (b, a)
-        if mine.sensor or other.sensor:
-            return
-        from ._combat import _pair
+        pairs.append((a, b) if a.body is native else (b, a))
 
-        if other.body is None or not _pair(body._world, native, other.body):
-            return
+    native.each_arbiter(collect)
+    for mine, other in pairs:
+        if mine.sensor or other.sensor or not _pair(body._world, mine, other, owners):
+            continue
+        if other.collision_type == _ONE_WAY and mine.cache_bb().bottom < other.cache_bb().top - 0.2:
+            continue
+        if mine.collision_type == _ONE_WAY and other.cache_bb().bottom < mine.cache_bb().top - 0.2:
+            continue
         fresh = mine.shapes_collide(other)
         if not fresh.points:
-            return
+            continue
         normal = fresh.normal
         # Pymunk 6.11 shapes_collide can flip Segment/Poly normals without
         # flipping distance. Derive signed separation from the fresh geometry.
         if min((p.point_b - p.point_a).dot(normal) for p in fresh.points) > 0.2:
-            return
-        # shapes_collide normal points from mine toward the other surface.
+            continue
         support = (-float(normal.x), -float(normal.y))
         point = fresh.points[0].point_a
-        if other.body is not None:
-            contacts.append((other.body, support, (float(point.x), float(point.y))))
-
-    native.each_arbiter(collect)
+        contacts.append((other, support, (float(point.x), float(point.y))))
     return contacts
 
 
@@ -379,7 +387,8 @@ def _grounded(body: Body) -> bool:
     if not magnitude:
         return False
     for other, (nx, ny), point in _contacts(body):
-        relative = native.velocity_at_world_point(point) - other.velocity_at_world_point(point)
+        assert other.body is not None
+        relative = native.velocity_at_world_point(point) - other.body.velocity_at_world_point(point)
         if (
             nx * (-gx / magnitude) + ny * (-gy / magnitude) > 0.5
             and relative.x * nx + relative.y * ny <= 1
@@ -394,7 +403,7 @@ def _touching(body: Body, other: Body | TileMap) -> bool:
         if isinstance(other, Body)
         else next((t.native for t in body._world._terrain if t.tilemap is other), None)
     )
-    return target is not None and any(native is target for native, _, _ in _contacts(body))
+    return target is not None and any(shape.body is target for shape, _, _ in _contacts(body))
 
 
 def _remove_terrain(world: Physics, tilemap: TileMap) -> None:
@@ -456,7 +465,7 @@ def _terrain(
                         (col * w, -(row + 1) * h),
                     ],
                 )
-            shape.friction = 0.7
+            shape.friction = 0.7 if world._stage._legacy_physics else 0
             shapes.append(shape)
     _space(world).add(native, *shapes)
     _remove_terrain(world, tilemap)
@@ -545,7 +554,66 @@ def _substeps(world: Physics, dt: float, requests: tuple[_Request | None, ...]) 
     return max(base, ceil(required))
 
 
-def _integrate(stage: Stage, dt: float) -> tuple[tuple[Actor, Collision], ...]:
+def _decay(body: Body, drag: Point, dt: float) -> None:
+    native = _native(body)
+    vx, vy = native.velocity
+    dx, dy = drag
+    native.velocity = (
+        max(0, vx - dx * dt) if vx > 0 else min(0, vx + dx * dt),
+        max(0, vy - dy * dt) if vy > 0 else min(0, vy + dy * dt),
+    )
+
+
+def _has_contact_drag(world: Physics) -> bool:
+    """Derive whether this integration needs an extra solver-contact traversal."""
+    if any(rule.drag not in (None, (0, 0)) for rule in world._contact_rules.values()):
+        return True
+    if any(
+        rule.drag not in (None, (0, 0))
+        for body in world._bodies
+        for rule in body._actor.contact_with.values()
+    ):
+        return True
+    return any(
+        rule.drag not in (None, (0, 0))
+        for terrain in world._terrain
+        for rules in terrain.tilemap.contact_with.values()
+        for rule in rules.values()
+    )
+
+
+def _apply_contact_drag(world: Physics, dt: float, owners: dict[pymunk.Body, CastTarget]) -> None:
+    """Apply the largest per-axis rate across accepted current solver contacts."""
+    from ._collisions import _MAX_CONTACTS
+    from ._combat import _contact_config
+    from ._containment import _BOUNDARY
+    from .contacts import _resolve_contact
+
+    count = 0
+    for body in world._bodies:
+        if body.body_type is not BodyType.DYNAMIC or body.sensor:
+            continue
+        shape = next(iter(_native(body).shapes))
+        mine = _contact_config(world, shape, owners)
+        dx, dy = 0.0, 0.0
+        for other, _, _ in _contacts(body, owners):
+            count += 1
+            if count > _MAX_CONTACTS:
+                raise PhysicsError("Contact drag exceeded the 8192-contact limit")
+            if other.collision_type == _BOUNDARY:
+                continue
+            theirs = _contact_config(world, other, owners)
+            _, _, drag = _resolve_contact(
+                world._contact_rules, mine[0], theirs[0], mine[2], theirs[2]
+            )
+            if drag is not None:
+                dx, dy = max(dx, drag[0]), max(dy, drag[1])
+        if dx or dy:
+            _decay(body, (dx, dy), dt)
+
+
+def _integrate(stage: Stage, dt: float) -> tuple[_Impact, ...]:
+    from ._combat import _step_native
     from ._operations import _ForceRun, _Glide, _TorqueRun
     from ._scripts import _fibers
     from .motion import _ease
@@ -576,8 +644,10 @@ def _integrate(stage: Stage, dt: float) -> tuple[tuple[Actor, Collision], ...]:
     # Adapt native precision without changing the simulation clock or action deadlines.
     count = _substeps(world, dt, requests)
     substep = dt / count
-    impacts: list[tuple[Actor, Collision]] = []
-    seen: set[tuple[Actor, CastTarget]] = set()
+    from ._collisions import _Episode
+
+    impacts: list[_Impact] = []
+    seen: set[_Episode] = set()
     projectiles = any(body._projectile for body in world._bodies)
     projectile_geometry: dict[Body, tuple[tuple[Point, ...], float]] = {}
     # Physics substeps run without user callbacks. These settings can change
@@ -588,6 +658,9 @@ def _integrate(stage: Stage, dt: float) -> tuple[tuple[Actor, Collision], ...]:
         if body._drag != (0, 0) and body.body_type is BodyType.DYNAMIC
     ]
     bounded = [body for body in world._bodies if body._actor._movement_bounds is not None]
+    from ._casts import _owners
+
+    drag_owners = _owners(world) if _has_contact_drag(world) else None
     for index in range(count):
         starts = {body: body._actor.position for body in world._bodies} if projectiles else {}
         start = stage.time + index * substep
@@ -617,14 +690,10 @@ def _integrate(stage: Stage, dt: float) -> tuple[tuple[Actor, Collision], ...]:
             else:
                 native.torque -= request.amount * weight
         for body in dragged:
-            native = _native(body)
-            vx, vy = native.velocity
-            dx, dy = body._drag
-            native.velocity = (
-                max(0, vx - dx * substep) if vx > 0 else min(0, vx + dx * substep),
-                max(0, vy - dy * substep) if vy > 0 else min(0, vy + dy * substep),
-            )
-        _space(world).step(substep)
+            _decay(body, body._drag, substep)
+        _step_native(world, substep)
+        if drag_owners is not None:
+            _apply_contact_drag(world, substep, drag_owners)
         from ._containment import _enforce
 
         for body in bounded:
@@ -633,7 +702,7 @@ def _integrate(stage: Stage, dt: float) -> tuple[tuple[Actor, Collision], ...]:
         from ._projectiles import _hits
 
         swept = _hits(world, starts, projectile_geometry) if starts else ()
-        impacts.extend(sample_contacts(stage, swept, seen))
+        impacts.extend(sample_contacts(stage, swept, seen, index))
         if world._connections:
             for body in world._bodies:
                 native = _native(body)

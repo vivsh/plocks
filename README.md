@@ -139,10 +139,15 @@ python main.py
 
 ## Advanced projects
 
+Every stage can use physics. Ordinary sprites move when you tell them to.
+Give a character `body_type=BodyType.DYNAMIC` to let gravity pull it down
+and solid platforms hold it up. Use contact rules for slippery ice, mud
+that slows bodies down and bouncy trampolines.
+
 | I want to… | Start here |
 | --- | --- |
 | Let characters talk to each other | [Broadcast messages](docs/dino-run/04-obstacles-and-score.md) and [give characters their own state](docs/activities/memory.md) |
-| Add gravity, ropes, or moving parts | [Physics](docs/activities/physics.md) · [Ropes](docs/activities/connections.md) · [Hinges and motors](docs/activities/assemblies.md) |
+| Add gravity, ropes, or moving parts | [Physics](docs/activities/physics.md) · [Ropes](docs/activities/connections.md) · [Hinges and motors](docs/activities/assemblies.md) · [Ice, mud and trampolines](docs/activities/surfaces.md) |
 | Build a bigger world | [Camera following](docs/activities/camera.md) · [Tile maps](docs/art/tiled.md) · [Route finding](docs/activities/navigation.md) |
 | Animate a character or flash its picture | [Kite Parade](examples/puppet_parade.py) · [Graphic effects](docs/activities/effects.md) |
 | Make enemies, copies, or fast shots | [Clones](docs/activities/clones.md) · [Collisions and projectiles](docs/activities/hits.md) |

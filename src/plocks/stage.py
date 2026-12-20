@@ -24,7 +24,7 @@ from .gamepads import Gamepad, GamepadButton, GamepadInput, GamepadLayout, _new_
 from .geometry import Bounds, Color, Point, _integer, _number, _point
 from .input import Key, Mouse, MouseButton
 from .messages import Message
-from .physics import Body, Physics
+from .physics import Body, BodyType, Physics, _role_for
 from .puppets import Puppet
 from .scripts import Script, _message_arguments, _snapshot
 from .sprites import Sprite
@@ -63,7 +63,7 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
         background: Background color, such as "skyblue".
         bubble_text_size: Speech and thought text size in pixels.
         ui_theme: Colors and styles for UI controls; omit for the default.
-        physics: Turn on gravity and physical bodies when True.
+        physics: Deprecated legacy mode. Choose physical body types on actors instead.
         max_clones: Maximum attached clones across all actors; default 1000, or None for unlimited.
         gamepad_count: Number of player controller slots; default 4.
         gamepad_layout: Controller button naming style.
@@ -94,6 +94,7 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
         "_hit_contacts",
         "_hit_handlers",
         "_last_wall",
+        "_legacy_physics",
         "_max_clones",
         "_members",
         "_message_handlers",
@@ -128,7 +129,7 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
         background: Color = "black",
         bubble_text_size: int = 24,
         ui_theme: UITheme | None = None,
-        physics: bool = False,
+        physics: bool | None = None,
         max_clones: int | None = 1000,
         gamepad_count: int = 4,
         gamepad_layout: GamepadLayout = GamepadLayout.XBOX,
@@ -144,7 +145,7 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
         background: Color = "black",
         bubble_text_size: int = 24,
         ui_theme: UITheme | None = None,
-        physics: bool = False,
+        physics: bool | None = None,
         max_clones: int | None = 1000,
         gamepad_count: int = 4,
         gamepad_layout: GamepadLayout = GamepadLayout.XBOX,
@@ -159,7 +160,7 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
         background: Color = "black",
         bubble_text_size: int = 24,
         ui_theme: UITheme | None = None,
-        physics: bool = False,
+        physics: bool | None = None,
         max_clones: int | None = 1000,
         gamepad_count: int = 4,
         gamepad_layout: GamepadLayout = GamepadLayout.XBOX,
@@ -189,7 +190,7 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
         self._clone_handlers: list[_Handler] = []
         self._clone_end_handlers: list[_Handler] = []
         self._hit_handlers: list[tuple[_Handler, frozenset[str] | None]] = []
-        self._hit_contacts: set[tuple[Actor, CastTarget]] = set()
+        self._hit_contacts: set[tuple[Actor, CastTarget, str | None]] = set()
         self._touches: list[_TouchWatch] = []
         self._edges: list[_EdgeWatch] = []
         self._clicks: dict[Actor | None, list[_Handler]] = {}
@@ -217,9 +218,18 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
         self._target: pygame.Surface | None = None
         self._accelerated_display: _AcceleratedDisplay | None = None
         self._task: asyncio.Task[None] | None = None
-        if not isinstance(physics, bool):
-            raise TypeError("physics must be bool")
-        self._physics = Physics(self) if physics else None
+        if physics is not None:
+            if not isinstance(physics, bool):
+                raise TypeError("physics must be bool or None")
+            from warnings import warn
+
+            warn(
+                "Stage(physics=...) is deprecated; choose body_type on actors",
+                DeprecationWarning,
+                stacklevel=2,
+            )
+        self._legacy_physics = physics
+        self._physics: Physics | None = Physics(self) if physics is True else None
 
     @property
     def gamepads(self) -> tuple[Gamepad, ...]:
@@ -265,11 +275,26 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
 
     @property
     def physics(self) -> Physics:
-        """This stage's optional world; enable with Stage(physics=True)."""
+        """The stage's physics world; acquire it lazily on first access."""
+        from ._physics import _close, _terrain
         from .errors import PhysicsError
 
         if self._physics is None:
-            raise PhysicsError("Create the stage with physics=True")
+            _open(self)
+            if self._legacy_physics is False:
+                raise PhysicsError("Physics is disabled by the deprecated physics=False option")
+            world = Physics(self)
+            try:
+                for obj in self._members:
+                    if isinstance(obj, TileMap):
+                        _terrain(world, obj)
+            except BaseException as error:
+                try:
+                    _close(world)
+                except BaseException as cleanup:  # noqa: BLE001 -- retain both failures
+                    error.add_note(f"Physics initialization rollback failed: {cleanup!r}")
+                raise
+            self._physics = world
         return self._physics
 
     @property
@@ -1128,14 +1153,15 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
 def _attach_actor(stage: Stage, actor: Actor) -> None:
     """Acquire a body and restart retained periodic bindings as one add operation."""
     from ._containment import _enforce
-    from ._physics import _attach, _retire
+    from ._physics import _attach, _close, _retire
     from ._timers import _check_attach, _detach, _resume
 
     _check_attach(stage, actor)
     previous = actor._transform
+    previous_world = stage._physics
     try:
-        if stage._physics is not None:
-            _attach(stage._physics, actor)
+        if stage._legacy_physics is not False and _role_for(actor, stage) is not BodyType.NONE:
+            _attach(stage.physics, actor)
         if not isinstance(actor._transform, Body):
             _enforce(actor)
         actor._stage = stage
@@ -1152,6 +1178,13 @@ def _attach_actor(stage: Stage, actor: Actor) -> None:
         except BaseException as cleanup:  # noqa: BLE001 -- always restore detached placement
             error.add_note(f"Physics attachment rollback also failed: {cleanup!r}")
         actor._transform = previous
+        if previous_world is None and stage._physics is not None:
+            try:
+                _close(stage._physics)
+            except BaseException as cleanup:  # noqa: BLE001 -- retain both failures
+                error.add_note(f"Physics world rollback failed: {cleanup!r}")
+            finally:
+                stage._physics = None
         raise
 
 

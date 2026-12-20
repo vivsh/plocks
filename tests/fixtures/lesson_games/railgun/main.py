@@ -23,7 +23,7 @@ from plocks import (
 )
 
 assets = Path(__file__).resolve().parent / "assets"
-stage = Stage(width=800, height=450, physics=True, background="#102735")
+stage = Stage(width=800, height=450, background="#102735")
 player = stage.gamepads[0]
 player.map_left_stick(left=Key.LEFT, right=Key.RIGHT)
 player.map_key(Key.X, GamepadButton.B)
@@ -50,10 +50,12 @@ cover = TileMap(
 )
 stage.add(floor)
 stage.add(cover)
-hero = Sprite(Image(assets / "hero.png").resized(40, 56), x=-280, y=-122)
+hero = Sprite(
+    Image(assets / "hero.png").resized(40, 56), x=-280, y=-122, body_type=BodyType.DYNAMIC
+)
 stage.add(hero)
 hero.body.rotation_locked = True
-hero.body.friction = 0
+
 hero.rotation_style = RotationStyle.LEFT_RIGHT
 stage.follow(hero, bounds=Bounds(-400, -225, 880, 225), offset=(-60, 0))
 
@@ -64,7 +66,7 @@ for x in (60, 300, 600):
         x=x,
         y=-122,
         body_type=BodyType.STATIC,
-        collision_group="enemy",
+        body_group="enemy",
     )
     stage.add(target)
     targets.append(target)

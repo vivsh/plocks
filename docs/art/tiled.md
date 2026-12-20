@@ -91,5 +91,7 @@ for tiles in level.layers.values():
 If the map cannot find its picture, check that `ground.png` is still in `assets`.
 
 Want your hero to fall and land? Try [jumping and landing](../activities/physics.md).
-Drawing a map puts pictures on screen; gravity needs `Stage(physics=True)` and
-solid tiles too.
+Give your character `body_type=BodyType.DYNAMIC` and mark solid tiles so it
+can fall and land. In Tiled, you can also add a string tile property named
+`body_group` to a solid tile and configure its surface rules by name.
+[Try ice, mud and trampolines](../activities/surfaces.md).

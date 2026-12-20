@@ -18,7 +18,7 @@ from plocks import (
 
 
 def main() -> None:
-    stage = Stage(width=640, height=360, physics=True, background="midnightblue")
+    stage = Stage(width=640, height=360, background="midnightblue")
     stage.gamepads[0].map_key(Key.LEFT, GamepadButton.LEFT)
     stage.gamepads[0].map_key(Key.RIGHT, GamepadButton.RIGHT)
     stage.gamepads[0].map_key(Key.SPACE, GamepadButton.A)
@@ -42,11 +42,15 @@ def main() -> None:
         y=50,
     )
     stage.add(world)
-    hero = Sprite(PillowImage.new("RGBA", (24, 32), "orange"), x=-260, y=-100)
+    hero = Sprite(
+        PillowImage.new("RGBA", (24, 32), "orange"), x=-260, y=-100, body_type=BodyType.DYNAMIC
+    )
     lift = Sprite(
         PillowImage.new("RGBA", (70, 12), "skyblue"), x=20, y=-100, body_type=BodyType.KINEMATIC
     )
-    crate = Sprite(PillowImage.new("RGBA", (28, 28), "gold"), x=210, y=100)
+    crate = Sprite(
+        PillowImage.new("RGBA", (28, 28), "gold"), x=210, y=100, body_type=BodyType.DYNAMIC
+    )
     stage.add(hero)
     stage.add(lift)
     stage.add(crate)

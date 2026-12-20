@@ -236,7 +236,7 @@ def _enforce(actor: Actor, *, stepping: bool = False) -> None:
             native.position = position
             _space(actor.body._world).reindex_shapes_for_body(native)
         else:
-            actor._transform = _Placement(position, actor.direction, actor.body_type)
+            actor._transform = _Placement(position, actor.direction)
     if isinstance(actor._transform, Body):
         dx, dy = position
         _clear_velocity(
@@ -267,7 +267,7 @@ def _overlap_check(body: Body, position: Point) -> None:
         for other in space.bb_query(shape.bb, pymunk.ShapeFilter()):
             if other.body is None or other.body is native or other.sensor:
                 continue
-            if not accepts(body._world, native, other.body):
+            if not accepts(body._world, next(iter(native.shapes)), other):
                 continue
             if (
                 other.collision_type == _ONE_WAY

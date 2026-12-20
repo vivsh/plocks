@@ -60,11 +60,12 @@ def _copy_actor(source: Actor) -> Actor:
             Sprite[object],
             Sprite(
                 source.image,
-                body_type=source.body_type,
+                body_type=source._requested_body_type,
                 shape=shape,
                 one_way=source.one_way,
                 projectile=settings._projectile,
-                collision_group=settings._collision_group,
+                body_group=settings._body_group if settings._body_group != "*" else None,
+                contact_with=source.contact_with,
                 collides_with=settings._collides_with,
             ),
         )
@@ -75,13 +76,15 @@ def _copy_actor(source: Actor) -> Actor:
                 source.skeleton,
                 parts=source.parts,
                 pose=source.pose,
-                body_type=source.body_type,
+                body_type=source._requested_body_type,
                 shape=shape,
                 projectile=settings._projectile,
-                collision_group=settings._collision_group,
+                body_group=settings._body_group if settings._body_group != "*" else None,
+                contact_with=source.contact_with,
                 collides_with=settings._collides_with,
             ),
         )
+    target._body_group = settings._body_group
     target.position = source.position
     target.direction = source.direction
     target.scale = source.scale
@@ -101,9 +104,12 @@ def _copy_physics(source: Actor, target: Actor) -> None:
     if not isinstance(source._transform, Body):
         return
     before, after = source.body, target.body
-    after.friction = before.friction
+    from .physics import _native
+
+    original = next(iter(_native(before).shapes))
+    clone = next(iter(_native(after).shapes))
+    clone.friction, clone.elasticity = original.friction, original.elasticity
     after.drag = before.drag
-    after.bounce = before.bounce
     after.sensor = before.sensor
     if source.body_type is BodyType.DYNAMIC:
         after.mass = before.mass

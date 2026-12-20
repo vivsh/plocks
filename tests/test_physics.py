@@ -247,10 +247,12 @@ def test_optional_world_role_and_zero_duration() -> None:
     stage.add(actor)
     with pytest.raises(PhysicsError):
         _ = actor.body
-    with pytest.raises(PhysicsError):
-        _ = stage.physics
+    assert stage._physics is None and actor.body_type is BodyType.NONE
+    assert stage.physics.gravity == (0, -900)
+    assert not stage.physics._bodies
     close(stage)
-    stage = Stage(physics=True)
+    with pytest.warns(DeprecationWarning, match="physics"):
+        stage = Stage(physics=True)
     stage.gamepads[0].map_key(Key.SPACE, GamepadButton.A)
     stage.add(actor)
     stage._state = "running"

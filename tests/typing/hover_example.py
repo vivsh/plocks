@@ -14,6 +14,7 @@ from plocks import (
     CastTarget,
     Click,
     Collision,
+    Contact,
     Ease,
     Edge,
     Effect,
@@ -117,6 +118,7 @@ def main() -> None:
         assert_type(event.data.point, tuple[float, float])
         assert_type(event.data.normal, tuple[float, float])
         assert_type(event.data.cell, tuple[int, int] | None)
+        assert_type(event.data.body_group, str | None)
 
     @hero.on_clone_start
     def clone_start(event: Event[Sprite, None]) -> None:
@@ -132,12 +134,23 @@ def main() -> None:
     hero.body.travel_along(speed=120, direction=90)
     assert_type(hero.body.can_travel(distance=10, ignore=(person,)), bool)
     assert_type(hero.body.ground_ahead(distance=4), bool)
+    assert_type(hero.body_group, str)
+    rule = Contact(friction=0, bounce=0.8)
+    assert_type(
+        Sprite(
+            hero.image, body_type=BodyType.DYNAMIC, body_group="hero", contact_with={"*": rule}
+        ).contact_with["*"],
+        Contact,
+    )
+    stage.physics.contact("hero", "*", friction=0, drag=(120, 0))
+    stage.physics.clear_contact("hero", "*")
     hit = stage.physics.raycast(hero.position, person.position, ignore=(hero,))
     assert_type(hit, CastHit | None)
     if hit is not None:
         assert_type(hit.target, CastTarget)
         assert_type(hit.point, tuple[float, float])
         assert_type(hit.cell, tuple[int, int] | None)
+        assert_type(hit.body_group, str | None)
 
     patrol = Script(Sprite).repeat(10).glide_by(x=10, seconds=0.2).images((hero.image,), fps=5)
     hero.on_start(patrol)

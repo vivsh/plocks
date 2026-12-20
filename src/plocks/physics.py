@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Self
 from warnings import warn
 
 from .actions import Action
+from .contacts import Contact, _contact_key
 from .errors import PhysicsError
 from .geometry import Point, _number, _point, _positive
 from .queries import CastHit, CastIgnore
@@ -37,16 +38,25 @@ class BodyType(Enum):
     NONE = "none"
 
 
-def _body_role(body_type: BodyType | None, projectile: bool) -> BodyType:
+def _body_role(body_type: BodyType | None, projectile: bool) -> BodyType | None:
     if not isinstance(projectile, bool):
         raise TypeError("projectile must be bool")
     if body_type is None:
-        return BodyType.KINEMATIC if projectile else BodyType.DYNAMIC
+        return BodyType.KINEMATIC if projectile else None
     if not isinstance(body_type, BodyType):
         raise TypeError("Use a BodyType value")
     if projectile and body_type is not BodyType.KINEMATIC:
         raise PhysicsError("Projectile mode requires a kinematic body")
     return body_type
+
+
+def _role_for(actor: Actor, stage: Stage | None) -> BodyType:
+    """Resolve an omitted role for the current authoring mode."""
+    if actor._requested_body_type is not None:
+        return actor._requested_body_type
+    if stage is not None and stage._legacy_physics is not None:
+        return BodyType.DYNAMIC
+    return BodyType.NONE
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,7 +91,7 @@ def _check_projectile_spin(shape: Box | Circle) -> None:
 
 
 class Physics:
-    """The native world belonging to one enabled Stage. Access through stage.physics.
+    """The lazily acquired native world belonging to one Stage. Access through stage.physics.
 
     Worlds with solid tiles, one-way platforms, connections or containment adapt
     native precision to motion and collider size without changing simulation time.
@@ -91,7 +101,7 @@ class Physics:
     bounded sampling does not guarantee continuous collision detection.
     """
 
-    __slots__ = ("_bodies", "_connections", "_space", "_stage", "_terrain")
+    __slots__ = ("_bodies", "_connections", "_contact_rules", "_space", "_stage", "_terrain")
 
     def __init__(self, stage: Stage) -> None:
         try:
@@ -104,6 +114,7 @@ class Physics:
         self._space: pymunk.Space | None = pymunk.Space(threaded=False)
         self._bodies: list[Body] = []
         self._connections: list[Connection] = []
+        self._contact_rules: dict[tuple[str, str], Contact] = {}
         self._terrain: list[_TileBody] = []
         self._space.gravity = (0, -900)
         self._space.collision_bias = 0
@@ -113,6 +124,35 @@ class Physics:
         from ._combat import _install_filter
 
         _install_filter(self)
+
+    def contact(
+        self,
+        first: str,
+        second: str,
+        *,
+        friction: float | None = None,
+        bounce: float | None = None,
+        drag: Point | None = None,
+    ) -> None:
+        """Replace a shared symmetric contact rule; '*' matches any group."""
+        from ._combat import _wake
+        from ._physics import _space
+
+        key = _contact_key(first, second)
+        rule = Contact(friction, bounce, drag)
+        _space(self)
+        self._contact_rules[key] = rule
+        _wake(self)
+
+    def clear_contact(self, first: str, second: str) -> None:
+        """Remove a shared rule, allowing less-specific properties to apply again."""
+        from ._combat import _wake
+        from ._physics import _space
+
+        key = _contact_key(first, second)
+        _space(self)
+        if self._contact_rules.pop(key, None) is not None:
+            _wake(self)
 
     def raycast(self, start: Point, end: Point, *, ignore: CastIgnore = None) -> CastHit | None:
         """Nearest thin-line hit in world coordinates, or None; sensors are skipped.
@@ -249,9 +289,9 @@ class Body:
     __slots__ = (
         "_actor",
         "_auto_shape",
+        "_body_group",
         "_boundary_native",
         "_collides_with",
-        "_collision_group",
         "_drag",
         "_native",
         "_projectile",
@@ -265,7 +305,7 @@ class Body:
     _boundary_native: pymunk.Body | None
     _auto_shape: bool
     _drag: Point
-    _collision_group: str
+    _body_group: str
     _collides_with: frozenset[str] | None
     _projectile: bool
 
@@ -405,15 +445,21 @@ class Body:
         return _ground_ahead(self, distance, max_drop, direction)
 
     @property
-    def collision_group(self) -> str:
-        """Read the live group. Set collision_group in the actor constructor; tiles use 'terrain'."""
+    def body_group(self) -> str:
+        """Current physical group; configure body_group in the actor constructor."""
         _native(self)
-        return self._collision_group
+        return self._body_group
+
+    @property
+    def collision_group(self) -> str:
+        """Deprecated alias for body_group."""
+        warn("collision_group is deprecated; use body_group", DeprecationWarning, stacklevel=2)
+        return self.body_group
 
     @collision_group.setter
     def collision_group(self, value: str) -> None:
         warn(
-            "Set collision_group in the Sprite or Puppet constructor",
+            "collision_group is deprecated; set body_group in the Sprite or Puppet constructor",
             DeprecationWarning,
             stacklevel=2,
         )
@@ -421,7 +467,7 @@ class Body:
 
         value = _group(value)
         _native(self)
-        self._collision_group = value
+        self._body_group = value
         _wake(self._world)
 
     @property
@@ -542,22 +588,34 @@ class Body:
 
     @property
     def friction(self) -> float:
-        """Finite nonnegative contact friction; default 0.7."""
+        """Deprecated base friction coefficient; use Contact(friction=...)."""
+        warn(
+            "body.friction is deprecated; use Contact(friction=...)",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         return float(next(iter(_native(self).shapes)).friction)
 
     @friction.setter
     def friction(self, value: float) -> None:
+        warn(
+            "body.friction is deprecated; use Contact(friction=...)",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         value = _number(value, "friction", minimum=0)
         for shape in _native(self).shapes:
             shape.friction = value
 
     @property
     def bounce(self) -> float:
-        """Contact elasticity from 0 (inelastic) to 1; default 0."""
+        """Deprecated base elasticity; use Contact(bounce=...)."""
+        warn("body.bounce is deprecated; use Contact(bounce=...)", DeprecationWarning, stacklevel=2)
         return float(next(iter(_native(self).shapes)).elasticity)
 
     @bounce.setter
     def bounce(self, value: float) -> None:
+        warn("body.bounce is deprecated; use Contact(bounce=...)", DeprecationWarning, stacklevel=2)
         value = _number(value, "bounce", minimum=0)
         if value > 1:
             raise ValueError("bounce must be at most 1")

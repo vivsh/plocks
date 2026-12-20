@@ -19,7 +19,7 @@ from plocks import (
 )
 
 assets = Path(__file__).resolve().parent / "assets"
-stage = Stage(width=800, height=450, physics=True, background="#102735")
+stage = Stage(width=800, height=450, background="#102735")
 player = stage.gamepads[0]
 player.map_left_stick(left=Key.LEFT, right=Key.RIGHT)
 player.map_key(Key.X, GamepadButton.B)
@@ -35,7 +35,13 @@ world = TileMap(
     layer=-1,
 )
 stage.add(world)
-hero = Sprite(Image(assets / "hero.png").resized(40, 56), x=-260, y=-116, collision_group="player")
+hero = Sprite(
+    Image(assets / "hero.png").resized(40, 56),
+    x=-260,
+    y=-116,
+    body_group="player",
+    body_type=BodyType.DYNAMIC,
+)
 stage.add(hero)
 hero.body.rotation_locked = True
 # Keep the hero in the level, even while a movement control stays held.
@@ -48,7 +54,7 @@ bullet = Sprite(
     Image(assets / "friendly_shot.png").resized(16, 8),
     y=1000,
     projectile=True,
-    collision_group="player-shot",
+    body_group="player-shot",
     collides_with=["enemy", "terrain"],
 )
 bullet.visible = False
@@ -61,7 +67,7 @@ for x in (40, 170, 290):
         x=x,
         y=-144,
         body_type=BodyType.STATIC,
-        collision_group="enemy",
+        body_group="enemy",
     )
     stage.add(robot)
     robots.append(robot)

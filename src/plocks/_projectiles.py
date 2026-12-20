@@ -26,7 +26,7 @@ def _hits(
     and no user callbacks run between physics substeps.
     """
     from ._casts import _candidates, _owners
-    from ._combat import _pair
+    from ._combat import _pair, _target_group
     from ._physics import _ONE_WAY, _space
     from ._sweep import _core, _sweep
 
@@ -49,6 +49,7 @@ def _hits(
             owners = _owners(world)
             order = {obj: index for index, obj in enumerate(world._stage._members)}
         source = _native(body)
+        source_shape = next(iter(source.shapes))
         if body not in geometry:
             core, radius = _core(next(iter(source.shapes)))
             geometry[body] = tuple((x - end[0], y - end[1]) for x, y in core), radius
@@ -66,7 +67,7 @@ def _hits(
             order=order,
         ):
             native = shape.body
-            if native is None or native is source or not _pair(world, source, native):
+            if native is None or native is source or not _pair(world, source_shape, shape, owners):
                 continue
             dx, dy = shifts.get(native, (0.0, 0.0))
             relative_start = _point((start[0] + dx, start[1] + dy))
@@ -89,7 +90,7 @@ def _hits(
             if hit is not None:
                 fraction, point, normal = hit
                 point = (point[0] - dx * (1 - fraction), point[1] - dy * (1 - fraction))
-                result = Collision(target, point, normal, cell)
+                result = Collision(target, point, normal, cell, _target_group(target, cell))
                 if shape.sensor:
                     sensors.append((fraction, result))
                 elif best is None or fraction < best[0] - 1e-8:

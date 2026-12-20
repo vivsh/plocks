@@ -23,6 +23,7 @@ from .connections import Hinge as Hinge
 from .connections import Motor as Motor
 from .connections import Rope as Rope
 from .connections import Spring as Spring
+from .contacts import Contact as Contact
 from .effects import Effect as Effect
 from .errors import (
     AssetError as AssetError,
@@ -115,6 +116,7 @@ __all__ = (
     "Color",
     "Condition",
     "Connection",
+    "Contact",
     "DrawCallback",
     "Ease",
     "Edge",

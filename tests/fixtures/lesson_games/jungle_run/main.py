@@ -35,7 +35,6 @@ assets = Path(__file__).resolve().parent / "assets"
 stage = Stage(
     width=800,
     height=450,
-    physics=True,
     background="#102735",
     ui_theme=UITheme(panel_color="#0c1c29", accent_color="#edc46e"),
 )
@@ -102,11 +101,13 @@ walking_frames = (
 )
 walking: Action | None = None
 # A centered hit box stays the same when we turn or change pictures.
-hero = Sprite(idle, x=-300, y=-120, scale=1.5, layer=2, shape=Box(28, 40))
+hero = Sprite(
+    idle, x=-300, y=-120, scale=1.5, layer=2, shape=Box(28, 40), body_type=BodyType.DYNAMIC
+)
 hero.rotation_style = RotationStyle.LEFT_RIGHT
 stage.add(hero)
 hero.body.rotation_locked = True
-hero.body.friction = 0
+
 stage.follow(hero, offset=(-60, 0), bounds=Bounds(-400, -225, 1800, 225))
 sentry = Image(assets / "robot.png", anchor=Anchor.BOTTOM_CENTER)
 friendly_shot = Image(assets / "friendly_shot.png")

@@ -19,18 +19,17 @@ from plocks import (
 )
 from plocks.art import items, scenery, tiles
 
-stage = Stage(720, 440, background="#1c485e", physics=True)
+stage = Stage(720, 440, background="#1c485e")
 stage.physics.gravity = (0, -440)
 stage.gamepads[0].map_key(Key.R, GamepadButton.SELECT)
 for x, y in ((-270, 115), (235, 126), (62, 74)):
-    stage.add(Sprite(scenery.cloud(), x=x, y=y, body_type=BodyType.NONE))
+    stage.add(Sprite(scenery.cloud(), x=x, y=y))
 stage.add(TileMap(["w" * 18] * 2, {"w": tiles.water()}, tile_size=(40, 26), x=-360, y=-166))
 stage.add(
     Sprite(
         scenery.lighthouse().resized(95, 124).with_anchor(Anchor.BOTTOM_CENTER),
         x=256,
         y=-160,
-        body_type=BodyType.NONE,
     )
 )
 pier = Sprite(
@@ -39,9 +38,11 @@ pier = Sprite(
     y=-154,
     body_type=BodyType.STATIC,
     shape=Box(142, 24),
-    collision_group="pier",
+    body_group="pier",
 )
-parcel = Sprite(items.crate().resized(42, 42), x=-194, y=30, shape=Circle(19))
+parcel = Sprite(
+    items.crate().resized(42, 42), x=-194, y=30, shape=Circle(19), body_type=BodyType.DYNAMIC
+)
 for actor in (pier, parcel):
     stage.add(actor)
 hook = (-28, 102)

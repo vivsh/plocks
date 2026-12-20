@@ -26,7 +26,8 @@ class CastHit:
     target is the live owner; other fields are captured world-coordinate values.
     distance is ray/source-anchor travel in pixels. normal points out of the hit
     surface; a ray starting inside uses (0, 0). cell identifies a tile's zero-based
-    (row, column), or None for actors. Later edits do not update this snapshot.
+    (row, column), or None for actors. body_group captures the hit body or tile
+    group. Later edits do not update this snapshot.
     """
 
     target: CastTarget
@@ -34,3 +35,4 @@ class CastHit:
     normal: Point
     distance: float
     cell: tuple[int, int] | None
+    body_group: str | None = None

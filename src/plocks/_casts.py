@@ -136,14 +136,15 @@ def _cast(
     skipped = _filter(ignore)
     decisions: dict[CastTarget, bool] = {}
     best: CastHit | None = None
-    for target, native, cell in _candidates(world, start, end, offsets, radius):
+    owners = _owners(world)
+    for target, native, cell in _candidates(world, start, end, offsets, radius, owners=owners):
         if own is not None:
             from ._combat import _pair
 
             if (
                 target is own._actor
                 or native.body is None
-                or not _pair(world, _native(own), native.body)
+                or not _pair(world, next(iter(_native(own).shapes)), native, owners)
             ):
                 continue
         if target not in decisions:
@@ -167,7 +168,9 @@ def _cast(
             fraction, point, normal = hit
             travelled = _number(fraction * length, "hit distance")
             if best is None or travelled < best.distance - 1e-8:
-                best = CastHit(target, point, normal, travelled, cell)
+                from ._combat import _target_group
+
+                best = CastHit(target, point, normal, travelled, cell, _target_group(target, cell))
     return best
 
 
@@ -210,9 +213,10 @@ def _ground_ahead(body: Body, distance: float, max_drop: float, direction: float
     epsilon = 1e-8
     start = _point((x, bounds.bottom + tolerance + epsilon), "probe start")
     end = _point((x, bounds.bottom - max_drop - epsilon), "probe end")
-    for _, shape, _ in _candidates(world, start, end, ((0, 0),), 0):
+    owners = _owners(world)
+    for _, shape, _ in _candidates(world, start, end, ((0, 0),), 0, owners=owners):
         other = shape.body
-        if other is None or other is native or not _pair(world, native, other):
+        if other is None or other is native or not _pair(world, source, shape, owners):
             continue
         hit = shape.segment_query(start, end, 0)
         if hit.shape is not None and hit.alpha > 0 and hit.normal.y > 0.5:
@@ -220,12 +224,13 @@ def _ground_ahead(body: Body, distance: float, max_drop: float, direction: float
     return False
 
 
-def _cell(target: TileMap, shape: pymunk.Shape) -> tuple[int, int] | None:
-    """Read the owning terrain cell from native local geometry, without an index."""
+def _cell(target: TileMap, shape: pymunk.Shape) -> tuple[int, int]:
+    """Read a terrain cell from its local geometry, independent of map placement."""
     import pymunk
 
+    w, h = target.tile_size
     if isinstance(shape, pymunk.Segment):
-        w, h = target.tile_size
         return round(-shape.a.y / h), round(shape.a.x / w)
-    bb = shape.cache_bb()
-    return target.cell_at(x=(bb.left + bb.right) / 2, y=(bb.bottom + bb.top) / 2)
+    assert isinstance(shape, pymunk.Poly)
+    vertices = shape.get_vertices()
+    return round(-max(v.y for v in vertices) / h), round(min(v.x for v in vertices) / w)

@@ -9,12 +9,12 @@
 Save this as `machine.py` and run `python machine.py`.
 
 ```python
-from plocks import Sprite, Stage
+from plocks import BodyType, Sprite, Stage
 from plocks.art import items, tiles
 
-stage = Stage(physics=True, background="#23304c")
-arm = Sprite(tiles.platform().resized(20, 80), y=50)
-basket = Sprite(items.crate(), y=-7)
+stage = Stage(background="#23304c")
+arm = Sprite(tiles.platform().resized(20, 80), y=50, body_type=BodyType.DYNAMIC)
+basket = Sprite(items.crate(), y=-7, body_type=BodyType.DYNAMIC)
 stage.add(arm)
 stage.add(basket)
 

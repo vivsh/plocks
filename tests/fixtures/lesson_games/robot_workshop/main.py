@@ -8,6 +8,7 @@ from plocks import (
     Button,
     Canvas,
     Circle,
+    Contact,
     Event,
     GamepadButton,
     GamepadPress,
@@ -46,7 +47,6 @@ class Cart:
 stage = Stage(
     width=960,
     height=600,
-    physics=True,
     background="#172536",
     ui_theme=UITheme(accent_color="#ffe09a", button_color="#315263"),
 )
@@ -58,15 +58,15 @@ player.map_key(Key.RIGHT, GamepadButton.RIGHT)
 player.map_key(Key.X, GamepadButton.B)
 beam = Image.rectangle(96, 14, color="steelblue", outline="lightblue")
 wheel_picture = Image.circle(16, color="gold", outline="orange", outline_width=2)
-floor = Sprite(beam.resized(940, 20), y=-230, body_type=BodyType.STATIC)
+floor = Sprite(beam.resized(940, 20), y=-230, body_type=BodyType.STATIC, body_group="ground")
 stage.add(floor)
 
 
 # A factory is an ordinary function that builds and returns a named set of parts.
 def build_arm(x: float) -> Arm:
     base = Sprite(beam.resized(80, 12), x=x, y=100, body_type=BodyType.STATIC)
-    upper = Sprite(beam.resized(14, 60), x=x, y=70, layer=1)
-    lower = Sprite(beam.resized(12, 60), x=x, y=10, layer=2)
+    upper = Sprite(beam.resized(14, 60), x=x, y=70, layer=1, body_type=BodyType.DYNAMIC)
+    lower = Sprite(beam.resized(12, 60), x=x, y=10, layer=2, body_type=BodyType.DYNAMIC)
     added: list[Sprite] = []
     try:
         for part in (base, upper, lower):
@@ -89,15 +89,28 @@ def build_arm(x: float) -> Arm:
 
 
 def build_cart(x: float) -> Cart:
-    chassis = Sprite(beam.resized(100, 18), x=x, y=-165)
-    left = Sprite(wheel_picture, x=x - 32, y=-197, shape=Circle(16))
-    right = Sprite(wheel_picture, x=x + 32, y=-197, shape=Circle(16))
+    chassis = Sprite(beam.resized(100, 18), x=x, y=-165, body_type=BodyType.DYNAMIC)
+    left = Sprite(
+        wheel_picture,
+        x=x - 32,
+        y=-197,
+        shape=Circle(16),
+        body_type=BodyType.DYNAMIC,
+        contact_with={"ground": Contact(friction=0.7)},
+    )
+    right = Sprite(
+        wheel_picture,
+        x=x + 32,
+        y=-197,
+        shape=Circle(16),
+        body_type=BodyType.DYNAMIC,
+        contact_with={"ground": Contact(friction=0.7)},
+    )
     added: list[Sprite] = []
     try:
         for part in (chassis, left, right):
             stage.add(part)
             added.append(part)
-        left.body.friction = right.body.friction = 1
         a = stage.physics.hinge(chassis, left, anchor_a=(-32, -32))
         b = stage.physics.hinge(chassis, right, anchor_a=(32, -32))
         return Cart(
@@ -119,7 +132,7 @@ cart = build_cart(200)
 links: list[Sprite] = []
 chain: list[Hinge] = []
 for index in range(7):
-    piece = Sprite(beam.resized(30, 10), x=-45 + index * 30, y=70)
+    piece = Sprite(beam.resized(30, 10), x=-45 + index * 30, y=70, body_type=BodyType.DYNAMIC)
     stage.add(piece)
     if links:
         joint = stage.physics.hinge(links[-1], piece, anchor_a=(15, 0), anchor_b=(-15, 0))
@@ -129,7 +142,7 @@ for index in range(7):
     chain.append(joint)
 
 # A spring has its own resting length. Damping helps the bouncing settle down.
-spring_ball = Sprite(wheel_picture, x=340, y=40, shape=Circle(16))
+spring_ball = Sprite(wheel_picture, x=340, y=40, shape=Circle(16), body_type=BodyType.DYNAMIC)
 stage.add(spring_ball)
 spring = stage.physics.spring((340, 140), spring_ball, rest_length=70, stiffness=60, damping=8)
 

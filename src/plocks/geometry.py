@@ -4,11 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from .physics import BodyType
-
 from math import cos, hypot, isfinite, radians, sin
 
 type Point = tuple[float, float]
@@ -169,4 +164,3 @@ class Bounds:
 class _Placement:
     position: Point
     direction: float
-    body_type: BodyType

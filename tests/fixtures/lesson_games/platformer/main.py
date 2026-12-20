@@ -25,7 +25,6 @@ assets = Path(__file__).resolve().parent / "assets"
 stage = Stage(
     width=800,
     height=450,
-    physics=True,
     background="#22364d",
     ui_theme=UITheme(accent_color="#ffd07a"),
 )
@@ -58,7 +57,7 @@ lift_trip.wait(0.5)
 lift_trip.glide_to(y=-110, seconds=2)
 lift_trip.wait(0.5)
 lift.on_start(lift_trip)
-hero = Sprite(assets / "hero.png", x=-300, y=-125, shape=Box(24, 40))
+hero = Sprite(assets / "hero.png", x=-300, y=-125, shape=Box(24, 40), body_type=BodyType.DYNAMIC)
 stage.add(hero)
 # Physics handles falling and landing. Lock rotation so our hero stays upright.
 hero.body.rotation_locked = True

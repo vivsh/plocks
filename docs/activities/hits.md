@@ -11,7 +11,7 @@ plocks run clone_blaster
 
 ## Did my body hit something?
 
-On a `Stage(physics=True)`, `on_collision` notices physical shape contact:
+With physical bodies, `on_collision` notices contact between collision shapes:
 
 ```python
 from plocks import Collision, Event, Sprite
@@ -32,13 +32,15 @@ physics controls how their bodies move.
 | `point` | Where contact happened, in world coordinates |
 | `normal` | Which way points out of the other surface towards your hero |
 | `cell` | A tile's `(row, column)`, or `None` for characters |
+| `body_group` | The other body or tile type's group |
 
 A hit happens when contact begins. Standing on a floor doesn't keep calling it.
 Step away and return to get another hit. Adjacent tiles in one map count as one
-contact episode; `cell` names one contacted tile.
+contact episode for a general handler. A handler with `groups=` also notices
+when contact begins with a new named tile group in the same map.
 
 Use `@hero.on_collision(groups="enemy")` when a function should run only for
-enemies. Give enemy sprites `collision_group="enemy"` when you create them.
+enemies. Give enemy sprites `body_group="enemy"` when you create them.
 Use `collides_with` on a sprite to control which bodies it can collide with.
 
 Custom collision shapes, rotation and collision filters affect physical hits.

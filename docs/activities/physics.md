@@ -9,9 +9,9 @@
 [Download Dino Dash](../dino-run/assets.md), unzip it, and open `03_jump.py`.
 Run `python 03_jump.py`. Let the dinosaur land, then press Space.
 
-`Stage()` leaves physics off: characters stay where you put them.
-`Stage(physics=True)` turns on **physics**: gravity pulls things down, and solid
-ground holds them up. `dino.body` lets you change how the dinosaur's body behaves.
+`Stage()` gives you a game world. Ordinary sprites stay where you put them.
+Give a sprite `body_type=BodyType.DYNAMIC` to let gravity pull it down and
+solid ground hold it up. `dino.body` lets you change its physical behavior.
 
 ## 2. Push harder
 
@@ -44,10 +44,10 @@ A moving platform, drag or another push can change the actual rise.
 
 - `body.velocity` controls speed. Keep its y speed when changing sideways movement.
 - `body.force(...)` gives a steady push; `body.torque(...)` twists a body.
-- `body.friction` changes grip; `body.bounce` changes bounciness.
+- `Contact(friction=..., bounce=...)` changes grip and bounce between bodies.
 - The invisible hit box follows the sprite’s current image, including animation frames.
   A puppet gets one box around its parts. For a round ball, use
-  `Sprite(ball_image, shape=Circle(12))`. Import `Circle` from `plocks`.
+  `Sprite(ball_image, body_type=BodyType.DYNAMIC, shape=Circle(12))`. Import `Circle` from `plocks`.
 - To change the hit box during play, assign `ball.body.shape = Box(16, 20)`.
   Call `ball.body.use_actor_shape()` to follow the artwork again.
 - Try [ducking under a ceiling](crouching.md) and checking for room to stand.
@@ -78,8 +78,7 @@ stage.add(ledge)
 ```
 
 For tiles, use `one_way={"P"}` and put `P` cells in your map. Keep those keys out
-of `solid`: solid tiles block every side. Both need `Stage(physics=True)` for
-automatic landing. One-way platforms stay horizontal; moving lifts use
+of `solid`: solid tiles block every side. Dynamic bodies land on these tiles automatically. One-way platforms stay horizontal; moving lifts use
 `BodyType.KINEMATIC`.
 
 Solid tile maps also use extra physics steps when a body moves fast. If an object
@@ -89,7 +88,7 @@ or increase the stage's `tick_rate`.
 
 ## Slowing down
 
-After adding a dynamic sprite to a physics-enabled stage, give it horizontal drag:
+After adding a dynamic sprite to the stage, give it horizontal drag:
 
 ```python
 stage.add(hero)
@@ -101,3 +100,17 @@ the second zero leaves jumping and falling to gravity. It also works in the air.
 Drag is active while moving, so keep applying your movement while a key is held.
 When the key is released, the player coasts to a stop. A larger number stops
 sooner. Contact `friction` is separate: it controls grip against another surface.
+
+## Moving to the new physics API
+
+`Stage()` provides physics as soon as a physical body is needed. Choose
+`BodyType.DYNAMIC`, `STATIC`, or `KINEMATIC` on actors that should have bodies.
+
+Older games using `Stage(physics=True)` or `Stage(physics=False)` still work
+in legacy mode. Those arguments are deprecated. Rename `collision_group=` to
+`body_group=`. Use `contact_with={"*": Contact(friction=0.5)}` or a named
+stage contact rule to set friction and bounce instead of the deprecated
+`body.friction` and `body.bounce` coefficients. `body.drag` remains useful
+for slowing bodies continuously.
+
+[Make your own slippery and bouncy surfaces](surfaces.md).

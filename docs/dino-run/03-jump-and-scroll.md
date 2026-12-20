@@ -10,8 +10,8 @@
 
 ## Let gravity do the work
 
-`Stage(physics=True)` turns on physics. A normal Sprite becomes a moving physical
-body. Gravity pulls it down. Solid tiles stop it falling through the floor.
+Give the dinosaur `body_type=BodyType.DYNAMIC`. Gravity pulls it down and
+solid tiles stop it falling through the floor.
 
 ```python
 @dino.on_button_down(GamepadButton.A, gamepad=stage.gamepads[0])

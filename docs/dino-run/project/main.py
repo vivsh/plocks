@@ -32,7 +32,6 @@ assets = Path(__file__).resolve().parent / "assets"
 stage = Stage(
     width=800,
     height=450,
-    physics=True,
     background="#fff0cc",
     ui_theme=UITheme(panel_color="#24384b", accent_color="#ffc95c"),
 )
@@ -58,10 +57,10 @@ standing = Image(assets / "dinosaur.png", anchor=Anchor.BOTTOM_CENTER).resized(7
 ducking = standing.resized(82, 38)
 standing_shape = Box(38, 58, center=(6, 34))
 ducking_shape = Box(52, 28, center=(6, 18))
-dino = Sprite(standing, x=-260, y=GROUND, layer=5, shape=standing_shape)
+dino = Sprite(standing, x=-260, y=GROUND, layer=5, shape=standing_shape, body_type=BodyType.DYNAMIC)
 stage.add(dino)
 dino.body.rotation_locked = True
-dino.body.friction = 0
+
 
 pictures = {
     "cactus": Image(assets / "cactus.png", anchor=Anchor.BOTTOM_CENTER).resized(44, 66),
@@ -79,7 +78,7 @@ cloud_picture = Image(assets / "cloud.png").resized(width=132, height=66)
 pop = Sound(assets / "pop.ogg")
 clouds: list[Sprite] = []
 for x, y in ((-270, 110), (20, 150), (310, 95)):
-    cloud = Sprite(cloud_picture, x=x, y=y, layer=-10, body_type=BodyType.NONE)
+    cloud = Sprite(cloud_picture, x=x, y=y, layer=-10)
     stage.add(cloud)
     clouds.append(cloud)
 
@@ -240,7 +239,7 @@ def spawn(event: Event[Stage, None]) -> None:
     stage.add(obstacle)
     obstacles.append(obstacle)
     if random() < 0.7:
-        coin = Sprite(coin_picture, x=obstacle.x + 160, y=GROUND + 105, body_type=BodyType.NONE)
+        coin = Sprite(coin_picture, x=obstacle.x + 160, y=GROUND + 105)
         stage.add(coin)
         pickups.append(coin)
 

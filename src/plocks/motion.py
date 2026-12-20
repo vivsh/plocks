@@ -188,7 +188,7 @@ def _set_position(actor: Sprite | Puppet, position: Point) -> None:
 
         position = _position(actor, position)
     if isinstance(actor._transform, _Placement):
-        actor._transform = _Placement(position, actor.direction, actor.body_type)
+        actor._transform = _Placement(position, actor.direction)
         return
 
     from ._physics import _ONE_WAY, _one_way, _space
@@ -239,5 +239,5 @@ def _set_direction(actor: Sprite | Puppet, direction: float) -> None:
         _space(actor._transform._world).reindex_shapes_for_body(native)
         native.activate()
     else:
-        actor._transform = _Placement(actor.position, direction, actor.body_type)
+        actor._transform = _Placement(actor.position, direction)
     _set_position(actor, position)

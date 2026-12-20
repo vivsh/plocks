@@ -12,6 +12,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from math import ceil, floor
 from types import MappingProxyType
 
+from .contacts import Contact, _contact_map, _named_group
 from .geometry import Bounds, Point, _integer, _number, _point
 from .imaging import Image, ImageSource, _image
 
@@ -23,7 +24,7 @@ class TileMap:
 
     Cells select a shared image palette. Tile dimensions and palette stay fixed;
     edit cells with set_tile or restore the original layout with reset_tiles.
-    Solid cells participate in overlap queries and an enabled stage physics world.
+    Solid cells participate in overlap queries and the stage's lazy physics world.
     one_way keys support landing from above, allowing jumps through from below.
     Solid and one-way keys must be disjoint. Nonphysical movement is never resolved
     automatically. Empty cells return None.
@@ -34,6 +35,8 @@ class TileMap:
         tile_size: Width and height of each tile in pixels.
         solid: Keys for tiles that block physical actors.
         one_way: Keys for platforms that physical actors can jump through from below.
+        body_groups: Group names by solid or one-way tile key; defaults to 'terrain'.
+        contact_with: Contact rules by tile key and other body group ('*' matches all).
         empty: The empty-cell character for text rows; default is ".".
         x: World x coordinate of the map's top-left corner.
         y: World y coordinate of the map's top-left corner.
@@ -45,7 +48,9 @@ class TileMap:
     """
 
     __slots__ = (
+        "_body_groups",
         "_cells",
+        "_contact_with",
         "_initial_cells",
         "_layer",
         "_one_way",
@@ -69,6 +74,8 @@ class TileMap:
         tile_size: tuple[int, int],
         solid: Iterable[str] = (),
         one_way: Iterable[str] = (),
+        body_groups: Mapping[str, str] | None = None,
+        contact_with: Mapping[str, Mapping[str, Contact]] | None = None,
         empty: str = ".",
         x: float = 0,
         y: float = 0,
@@ -107,6 +114,22 @@ class TileMap:
             raise KeyError("Every one-way tile key must exist in the palette")
         if self._solid & self._one_way:
             raise ValueError("A tile key cannot be both solid and one-way")
+        if body_groups is not None and not isinstance(body_groups, Mapping):
+            raise TypeError("body_groups must map tile keys to group names")
+        if contact_with is not None and not isinstance(contact_with, Mapping):
+            raise TypeError("contact_with must map tile keys to contact rules")
+        groups = {} if body_groups is None else dict(body_groups)
+        contacts = {} if contact_with is None else dict(contact_with)
+        if not (groups.keys() | contacts.keys()) <= (self._solid | self._one_way):
+            raise KeyError("Body groups and contact rules require solid or one-way tile keys")
+        self._body_groups: Mapping[str, str] = MappingProxyType(
+            {key: _named_group(group) for key, group in groups.items()}
+        )
+        if any(not isinstance(rules, Mapping) for rules in contacts.values()):
+            raise TypeError("Tile contact rules must map group names to Contact definitions")
+        self._contact_with: Mapping[str, Mapping[str, Contact]] = MappingProxyType(
+            {key: _contact_map(rules) for key, rules in contacts.items()}
+        )
         cells = (
             [[None if key == empty else key for key in row] for row in cast(Sequence[str], rows)]
             if character_rows
@@ -197,11 +220,21 @@ class TileMap:
     def one_way(self) -> frozenset[str]:
         """Read-only keys for platforms that support falling actors from above only.
 
-        Physics requires Stage(physics=True). Geometric overlap queries include
+        Geometric overlap queries include
         these cells from either side; body contacts include accepted landings only.
         Keys must exist in the palette and cannot also appear in solid.
         """
         return self._one_way
+
+    @property
+    def body_groups(self) -> Mapping[str, str]:
+        """Immutable group overrides for physical tile keys; other keys use 'terrain'."""
+        return self._body_groups
+
+    @property
+    def contact_with(self) -> Mapping[str, Mapping[str, Contact]]:
+        """Immutable contact rules for each configured physical tile key."""
+        return self._contact_with
 
     @property
     def cells(self) -> tuple[tuple[str | None, ...], ...]:
@@ -335,6 +368,10 @@ class TileMap:
                     (key in self.one_way) != (key in other.one_way)
                 ):
                     raise ValueError(f"Conflicting collision settings for tile key {key!r}")
+                if self.body_groups.get(key, "terrain") != other.body_groups.get(
+                    key, "terrain"
+                ) or self.contact_with.get(key, {}) != other.contact_with.get(key, {}):
+                    raise ValueError(f"Conflicting contact settings for tile key {key!r}")
             else:
                 palette[key] = image
         rows = (
@@ -348,6 +385,8 @@ class TileMap:
             tile_size=self.tile_size,
             solid=self.solid | other.solid,
             one_way=self.one_way | other.one_way,
+            body_groups={**self.body_groups, **other.body_groups},
+            contact_with={**self.contact_with, **other.contact_with},
             x=self.x,
             y=self.y,
             visible=self.visible,
@@ -387,6 +426,8 @@ class TileMap:
             tile_size=self.tile_size,
             solid=self.solid,
             one_way=self.one_way,
+            body_groups=self.body_groups,
+            contact_with=self.contact_with,
             empty=empty,
         )
         return self.join(section, direction=direction)

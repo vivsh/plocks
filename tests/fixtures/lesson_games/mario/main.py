@@ -24,7 +24,7 @@ from plocks import (
 
 # Find pictures beside this file, even when running from another folder.
 assets = Path(__file__).resolve().parent / "assets"
-stage = Stage(width=800, height=450, physics=True, background="#82bbcf")
+stage = Stage(width=800, height=450, background="#82bbcf")
 stage.physics.gravity = (0, -1400)
 player = stage.gamepads[0]
 # Space already jumps. Add arrow movement and R to restart.
@@ -47,11 +47,11 @@ world = TileMap(
 )
 stage.add(world)
 # The centered hit box stays in place when our hero faces left or right.
-hero = Sprite(assets / "hero.png", x=-300, y=-108, shape=Box(32, 40))
+hero = Sprite(assets / "hero.png", x=-300, y=-108, shape=Box(32, 40), body_type=BodyType.DYNAMIC)
 hero.rotation_style = RotationStyle.LEFT_RIGHT
 stage.add(hero)
 hero.body.rotation_locked = True
-hero.body.friction = 0
+
 flag = Sprite(Image(assets / "flag.png", anchor=(4, 100)), x=1550, y=-128, body_type=BodyType.NONE)
 stage.add(flag)
 stage.follow(hero, offset=(-40, 0), bounds=Bounds(-400, -225, 1648, 225))

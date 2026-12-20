@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from typing import TYPE_CHECKING, Generic, Self, TypeVar, cast, overload
 
 from ._operations import _ImageRun, _sample_image
 from ._scripts import WhenBusy, _conflicts
 from .actions import Action
 from .audio import Sound
+from .contacts import Contact, _actor_group, _contact_map
 from .effects import Effect
 from .events import Click, Collision, Event, GamepadPress, GamepadRelease
 from .gamepads import Gamepad, GamepadButton
@@ -24,7 +25,7 @@ from .motion import (
     _set_position,
     _visual_direction,
 )
-from .physics import Body, BodyType, Box, Circle, _body_role
+from .physics import Body, BodyType, Box, Circle, _body_role, _role_for
 from .queries import CastIgnore
 from .state import _new_state, _State_co
 
@@ -60,24 +61,28 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         layer: Drawing order; larger numbers appear in front.
         shape: Fixed Box or Circle in unscaled local pixels. Omit to fit the image and anchor.
         projectile: Sweep for impacts during motion. Selects a kinematic body by default.
-        collision_group: This actor's physical group name.
+        body_group: Named physical group; defaults to 'default'.
+        contact_with: Contact properties by other body group; '*' matches any group.
+        collision_group: Deprecated alias for body_group.
         collides_with: One group name or a collection of names. Omit to allow all.
-        body_type: How the sprite behaves when stage physics is enabled.
+        body_type: Physical role; defaults to NONE for ordinary sprites.
         one_way: Make a static or kinematic platform solid from above only.
         state: A dataclass type for this sprite's state, if needed.
     """
 
     __slots__ = (
+        "_body_group",
         "_bubble",
         "_clone_source",
         "_collides_with",
-        "_collision_group",
+        "_contact_with",
         "_effects",
         "_initial_shape",
         "_layer",
         "_movement_bounds",
         "_one_way",
         "_projectile",
+        "_requested_body_type",
         "_rotation_style",
         "_scale",
         "_stage",
@@ -101,7 +106,9 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         body_type: BodyType | None = None,
         shape: Box | Circle | None = None,
         projectile: bool = False,
-        collision_group: str = "default",
+        body_group: str | None = None,
+        contact_with: Mapping[str, Contact] | None = None,
+        collision_group: str | None = None,
         collides_with: str | Iterable[str] | None = None,
         one_way: bool = False,
         state: None = None,
@@ -120,7 +127,9 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         body_type: BodyType | None = None,
         shape: Box | Circle | None = None,
         projectile: bool = False,
-        collision_group: str = "default",
+        body_group: str | None = None,
+        contact_with: Mapping[str, Contact] | None = None,
+        collision_group: str | None = None,
         collides_with: str | Iterable[str] | None = None,
         one_way: bool = False,
         state: type[_State_co],
@@ -138,23 +147,27 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         body_type: BodyType | None = None,
         shape: Box | Circle | None = None,
         projectile: bool = False,
-        collision_group: str = "default",
+        body_group: str | None = None,
+        contact_with: Mapping[str, Contact] | None = None,
+        collision_group: str | None = None,
         collides_with: str | Iterable[str] | None = None,
         one_way: bool = False,
         state: type[object] | None = None,
     ) -> None:
-        from ._combat import _group, _groups
+        from ._combat import _groups
 
         body_type = _body_role(body_type, projectile)
+        self._requested_body_type = body_type
         if shape is not None and not isinstance(shape, (Box, Circle)):
             raise TypeError("shape must be a Box, Circle, or None")
         self._initial_shape = shape
         self._projectile = projectile
-        self._collision_group = _group(collision_group)
+        self._body_group = _actor_group(body_group, collision_group)
+        self._contact_with = _contact_map(contact_with)
         self._collides_with = _groups(collides_with)
         self._state: _State_co = cast(_State_co, _new_state(state))
         self._transform: _Placement | Body = _Placement(
-            (_number(x, "x"), _number(y, "y")), _number(direction, "direction") % 360, body_type
+            (_number(x, "x"), _number(y, "y")), _number(direction, "direction") % 360
         )
         if not isinstance(one_way, bool):
             raise TypeError("one_way must be bool")
@@ -270,11 +283,13 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
 
     @property
     def body(self) -> Body:
-        """Current physical attachment; raises PhysicsError when detached or physics is off."""
+        """Current physical attachment; raises PhysicsError when nonphysical, detached, or disabled."""
         from .errors import PhysicsError
 
         if not isinstance(self._transform, Body):
-            raise PhysicsError("Add this actor to Stage(physics=True) with a physical body_type")
+            raise PhysicsError(
+                "Choose a physical body_type and add this actor to a stage with physics available"
+            )
         return self._transform
 
     @property
@@ -282,15 +297,29 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         """Whether this static/kinematic Box platform supports landing from above only.
 
         Read-only construction setting. Jump through from below; side passage is
-        allowed. Physics requires Stage(physics=True); artwork remains unchanged.
+        allowed. The platform becomes physical when added to a stage.
         One-way platforms stay horizontal and cannot use Circle collision shapes.
         """
         return self._one_way
 
     @property
+    def body_group(self) -> str:
+        """Physical group name, including any legacy live-body override."""
+        return self._transform.body_group if isinstance(self._transform, Body) else self._body_group
+
+    @property
+    def contact_with(self) -> Mapping[str, Contact]:
+        """Immutable constructor contact rules addressed to other groups."""
+        return self._contact_with
+
+    @property
     def body_type(self) -> BodyType:
         """Configured role, always readable; change only while detached."""
-        return self._transform.body_type
+        return (
+            self._transform.body_type
+            if isinstance(self._transform, Body)
+            else _role_for(self, self._stage)
+        )
 
     @body_type.setter
     def body_type(self, value: BodyType) -> None:
@@ -303,7 +332,7 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
         if self.one_way and value not in (BodyType.STATIC, BodyType.KINEMATIC):
             raise ValueError("A one-way platform must be static or kinematic")
         _body_role(value, self._projectile)
-        self._transform = _Placement(self.position, self.direction, value)
+        self._requested_body_type = value
 
     @property
     def x(self) -> float:
@@ -598,7 +627,7 @@ class Sprite(Generic[_State_co]):  # noqa: UP046 -- default state type supports 
     ) -> object:
         """Handle the beginning of physical shape contact; event.data is Collision.
 
-        groups selects the other body's group or "terrain" for tiles. Pass one name
+        groups selects the other body or tile's actual named group. Pass one name
         or an iterable. Omit to receive all eligible contacts, including sensors;
         persistent contact does not repeat until separation. Physics controls the
         response. Projectile mode adds swept detection. on_touch stays visual.

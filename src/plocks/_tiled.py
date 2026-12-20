@@ -52,9 +52,10 @@ def _solid(properties: object) -> bool | None:
 
 def _tilesets(
     path: Path, definitions: list[object], size: tuple[int, int]
-) -> tuple[dict[str, Image], dict[int, bool]]:
+) -> tuple[dict[str, Image], dict[int, bool], dict[int, str]]:
     palette: dict[str, Image] = {}
     overrides: dict[int, bool] = {}
+    groups: dict[int, str] = {}
     for raw in definitions:
         item = _object(raw, "tileset")
         first = _int(item.get("firstgid"), "firstgid", 1)
@@ -109,12 +110,22 @@ def _tilesets(
                     raise AssetError(
                         "Animated tiles, per-tile images and tile collision shapes are unsupported; use Boolean solid"
                     )
-                value = _solid(tile.get("properties", []))
+                properties = tile.get("properties", [])
+                value = _solid(properties)
                 if value is not None:
                     overrides[first + index] = value
+                from .contacts import _named_group
+
+                for raw_property in _array(properties, "tile properties"):
+                    prop = _object(raw_property, "property")
+                    if prop.get("name") == "body_group":
+                        gid = first + index
+                        if gid in groups or prop.get("type") != "string":
+                            raise AssetError("body_group must be a unique string property")
+                        groups[gid] = _named_group(_text(prop.get("value"), "body_group"))
         except (AssetError, ValueError, TypeError) as error:
             raise AssetError(f"Tileset {source}: {error}") from error
-    return palette, overrides
+    return palette, overrides, groups
 
 
 def _visual(item: dict[str, object]) -> None:
@@ -241,6 +252,7 @@ def _tile_layer(
     item: dict[str, object],
     base: dict[str, Image],
     overrides: dict[int, bool],
+    groups: dict[int, str],
     variants: dict[str, Image],
     dimensions: tuple[int, int],
     size: tuple[int, int],
@@ -272,6 +284,9 @@ def _tile_layer(
         palette,
         tile_size=size,
         solid=solid,
+        body_groups={
+            key: groups[int(key) & 0x0FFFFFFF] for key in solid if int(key) & 0x0FFFFFFF in groups
+        },
         x=position[0],
         y=position[1],
         layer=layer,

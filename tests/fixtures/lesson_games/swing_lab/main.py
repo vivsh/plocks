@@ -22,7 +22,6 @@ from plocks import (
 stage = Stage(
     width=640,
     height=400,
-    physics=True,
     background="#172536",
     ui_theme=UITheme(accent_color="gold", button_color="#315263"),
 )
@@ -34,6 +33,7 @@ ball = Sprite(
     x=80,
     y=-20,
     shape=Circle(16),
+    body_type=BodyType.DYNAMIC,
 )
 floor = Sprite(Image.rectangle(620, 20, color="steelblue"), y=-170, body_type=BodyType.STATIC)
 stage.add(ball)

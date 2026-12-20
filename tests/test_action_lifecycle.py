@@ -211,7 +211,7 @@ def test_actual_field_inventory_has_no_parallel_lifecycle(game: tuple[Stage, Spr
     assert {f.name for f in fields(_Handler)} == {"start", "actor", "when_busy"}
     assert {f.name for f in fields(_Queued)} == {"work", "admitted_at"}
     assert {f.name for f in fields(_Completion)} == {"at", "result"}
-    assert {f.name for f in fields(_Placement)} == {"position", "direction", "body_type"}
+    assert {f.name for f in fields(_Placement)} == {"position", "direction"}
     assert set(Script.__slots__) == {"_target_type", "_times", "_commands"}
     assert {f.name for f in fields(_Plan)} == {"target_type", "commands", "times"}
     assert {f.name for f in fields(_When)} == {"condition", "then", "either"}
@@ -231,12 +231,19 @@ def test_actual_field_inventory_has_no_parallel_lifecycle(game: tuple[Stage, Spr
         "_drag",
         "_auto_shape",
         "_boundary_native",
-        "_collision_group",
+        "_body_group",
         "_collides_with",
         "_projectile",
     }
     assert isinstance(stage._gamepad_up_handlers, dict)
-    assert set(Physics.__slots__) == {"_stage", "_space", "_bodies", "_terrain", "_connections"}
+    assert set(Physics.__slots__) == {
+        "_stage",
+        "_space",
+        "_bodies",
+        "_terrain",
+        "_connections",
+        "_contact_rules",
+    }
     assert not hasattr(hero, "_x") and not hasattr(stage, "_runs")
 
 

@@ -8,8 +8,8 @@ Your world has places, like a map. `hero.x` and a tile map's `x` are places in
 that world. The camera chooses which part you see. Moving it makes pictures and
 tiles scroll on screen; you do not need to move the world yourself.
 
-Physics is a separate choice. `Stage()` keeps it off; `Stage(physics=True)` turns
-on gravity and physical collisions. Camera following works with either.
+A sprite with `body_type=BodyType.DYNAMIC` responds to gravity and physical collisions.
+Camera following works with ordinary sprites and physical bodies.
 
 ## 1. Copy a game
 

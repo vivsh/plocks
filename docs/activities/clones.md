@@ -18,14 +18,14 @@ Replace `main.py` with the code below and run `python main.py`.
 ## 2. Launch a copy
 
 ```python
-from plocks import Event, GamepadButton, Sprite, Stage, GamepadPress
+from plocks import BodyType, Event, GamepadButton, Sprite, Stage, GamepadPress
 
 from plocks.art import characters
-stage = Stage(physics=True, background="midnightblue")
+stage = Stage(background="midnightblue")
 stage.physics.gravity = (0, 0)
 
 # Keep our hidden original outside the play area. Copies use its picture and controls.
-original = Sprite(characters.fox(), x=-1000)
+original = Sprite(characters.fox(), x=-1000, body_type=BodyType.DYNAMIC)
 original.visible = False
 stage.add(original)
 

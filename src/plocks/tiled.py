@@ -43,7 +43,9 @@ class TiledMap:
                 _int(data.get("tilewidth"), "tilewidth", 1),
                 _int(data.get("tileheight"), "tileheight", 1),
             )
-            palette, overrides = _tilesets(path, _array(data.get("tilesets"), "tilesets"), size)
+            palette, overrides, groups = _tilesets(
+                path, _array(data.get("tilesets"), "tilesets"), size
+            )
             layers: dict[str, TileMap] = {}
             points: dict[str, Point] = {}
             regions: dict[str, Bounds] = {}
@@ -65,6 +67,7 @@ class TiledMap:
                             item,
                             palette,
                             overrides,
+                            groups,
                             variants,
                             (width, height),
                             size,

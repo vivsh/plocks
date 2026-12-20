@@ -15,7 +15,7 @@ from plocks import (
 )
 from plocks.art import items, scenery
 
-stage = Stage(720, 440, background="#151831", physics=True, max_clones=40)
+stage = Stage(720, 440, background="#151831", max_clones=40)
 stage.physics.gravity = (0, 0)
 player = stage.gamepads[0]
 player.map_left_stick(left=Key.LEFT, right=Key.RIGHT)
@@ -35,15 +35,15 @@ for x, y, size in (
     (-37, -81, 5),
     (74, -115, 6),
 ):
-    stage.add(Sprite(items.star().resized(size, size), x=x, y=y, body_type=BodyType.NONE))
-ship = Sprite(items.parachute().resized(55, 55), y=-137, body_type=BodyType.NONE)
+    stage.add(Sprite(items.star().resized(size, size), x=x, y=y))
+ship = Sprite(items.parachute().resized(55, 55), y=-137)
 shot = Sprite(
     items.star().resized(17, 17),
     y=1000,
     visible=False,
     projectile=True,
     shape=Circle(7),
-    collision_group="star",
+    body_group="star",
     collides_with="rock",
 )
 stage.add(ship)
@@ -55,7 +55,7 @@ for x, y in ((-250, 116), (-125, 28), (0, 138), (125, 70), (250, 118)):
         x=x,
         y=y,
         body_type=BodyType.KINEMATIC,
-        collision_group="rock",
+        body_group="rock",
         collides_with="star",
     )
     stage.add(rock)

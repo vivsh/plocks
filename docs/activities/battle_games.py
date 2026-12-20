@@ -14,7 +14,7 @@ from plocks import (
     TileMap,
 )
 
-stage = Stage(width=480, height=360, physics=True, background="#162b36")
+stage = Stage(width=480, height=360, background="#162b36")
 stage.physics.gravity = (0, 0)
 world = TileMap(
     [
@@ -35,7 +35,7 @@ world = TileMap(
 stage.add(world)
 
 tank = Sprite(
-    Image.rectangle(20, 20, color="#4ec2e8"), body_type=BodyType.KINEMATIC, collision_group="player"
+    Image.rectangle(20, 20, color="#4ec2e8"), body_type=BodyType.KINEMATIC, body_group="player"
 )
 tank.position = world.cell_center(row=5, column=2)
 stage.add(tank)

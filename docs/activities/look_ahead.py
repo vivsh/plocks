@@ -1,6 +1,7 @@
 """An enemy patrols a ledge and uses a ray to look for the player."""
 
 from plocks import (
+    BodyType,
     Canvas,
     Event,
     Image,
@@ -11,7 +12,7 @@ from plocks import (
     TileMap,
 )
 
-stage = Stage(width=480, height=360, physics=True, background="midnightblue")
+stage = Stage(width=480, height=360, background="midnightblue")
 player = stage.gamepads[0]
 player.map_left_stick(left=Key.LEFT, right=Key.RIGHT)
 tile = 32
@@ -31,8 +32,12 @@ world = TileMap(
     y=platform_top + wall_rows * tile,
 )
 stage.add(world)
-hero = Sprite(Image.rectangle(20, 32, color="orange"), x=-120, y=platform_top + 16)
-enemy = Sprite(Image.rectangle(20, 32, color="skyblue"), x=40, y=platform_top + 16)
+hero = Sprite(
+    Image.rectangle(20, 32, color="orange"), x=-120, y=platform_top + 16, body_type=BodyType.DYNAMIC
+)
+enemy = Sprite(
+    Image.rectangle(20, 32, color="skyblue"), x=40, y=platform_top + 16, body_type=BodyType.DYNAMIC
+)
 for actor in (hero, enemy):
     stage.add(actor)
     actor.body.rotation_locked = True

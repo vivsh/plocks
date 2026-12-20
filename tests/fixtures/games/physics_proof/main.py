@@ -17,7 +17,7 @@ from plocks import (
 
 
 def main() -> None:
-    stage = Stage(physics=True, background="midnightblue")
+    stage = Stage(background="midnightblue")
     stage.gamepads[0].map_key(Key.SPACE, GamepadButton.A)
     floor = TileMap(
         ["##########"],
@@ -27,7 +27,7 @@ def main() -> None:
         x=-160,
         y=-100,
     )
-    hero = Sprite(PillowImage.new("RGBA", (20, 20), "orange"), y=20)
+    hero = Sprite(PillowImage.new("RGBA", (20, 20), "orange"), y=20, body_type=BodyType.DYNAMIC)
     friend = Sprite(
         PillowImage.new("RGBA", (20, 20), "skyblue"), x=-100, y=80, body_type=BodyType.NONE
     )

@@ -337,3 +337,32 @@ def test_new_tiled_map_uses_its_own_tiles_and_physics_after_previous_map_is_remo
         assert len(stage.physics._terrain) == 1 and stage.physics._terrain[0].tilemap is new
     finally:
         close(stage)
+
+
+def test_tiled_body_group_survives_flipped_gid(tmp_path: Path) -> None:
+    assets = game(tmp_path)
+    path = assets / "jungle.tmj"
+    data = _document(path)
+    tileset = cast(list[dict[str, object]], data["tilesets"])[0]
+    tileset["tiles"] = [
+        {
+            "id": 0,
+            "properties": [
+                {"name": "solid", "type": "bool", "value": True},
+                {"name": "body_group", "type": "string", "value": "ice"},
+            ],
+        }
+    ]
+    layers = cast(list[dict[str, object]], data["layers"])
+    cast(list[int], layers[0]["data"])[40] = 0x80000001
+    save(path, data)
+    world = TiledMap(path).layers["Ground"]
+    assert world.body_groups["1"] == world.body_groups[str(0x80000001)] == "ice"
+    stage = Stage()
+    stage.add(world)
+    try:
+        position = world.cell_center(row=4, column=0)
+        hit = stage.physics.raycast((position[0], position[1] + 32), position)
+        assert hit is not None and hit.body_group == "ice"
+    finally:
+        close(stage)

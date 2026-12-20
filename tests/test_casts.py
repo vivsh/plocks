@@ -381,7 +381,14 @@ def test_filters_fail_without_mutation_and_slots_match_approval() -> None:
             stage.physics.raycast((0, 0), (100, 0), ignore=cast(CastIgnore, asynchronous))
         hit = stage.physics.raycast((0, 0), (100, 0))
         assert hit is not None
-        assert {f.name for f in fields(hit)} == {"target", "point", "normal", "distance", "cell"}
+        assert {f.name for f in fields(hit)} == {
+            "target",
+            "point",
+            "normal",
+            "distance",
+            "cell",
+            "body_group",
+        }
         with pytest.raises(FrozenInstanceError):
             field_name = "distance"
             setattr(hit, field_name, 1)

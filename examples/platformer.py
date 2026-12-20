@@ -18,7 +18,7 @@ from plocks import (
 )
 from plocks.art import characters, items, scenery, tiles
 
-stage = Stage(720, 440, background="#a6daf0", physics=True)
+stage = Stage(720, 440, background="#a6daf0")
 player = stage.gamepads[0]
 player.map_left_stick(left=Key.LEFT, right=Key.RIGHT)
 player.map_key(Key.R, GamepadButton.SELECT)
@@ -47,13 +47,12 @@ start_x, ground_center = world.cell_center(row=3, column=2)
 ground_top = ground_center + tile / 2
 start = (start_x, ground_top)
 finish_x, _ = world.cell_center(row=3, column=35)
-hero = Sprite(characters.fox(), shape=Box(34, 42, center=(0, 21)))
+hero = Sprite(characters.fox(), shape=Box(34, 42, center=(0, 21)), body_type=BodyType.DYNAMIC)
 hero.position = start
 flag = Sprite(
     items.flag().with_anchor(Anchor.BOTTOM_CENTER),
     x=finish_x,
     y=ground_top,
-    body_type=BodyType.NONE,
 )
 stage.add(hero)
 stage.add(flag)
@@ -61,7 +60,7 @@ hero.body.rotation_locked = True
 
 cloud = scenery.cloud().resized(134, 58)
 for x in range(-240, int(world.bounds.right), 240):
-    stage.add(Sprite(cloud, x=x, y=120, layer=-1, body_type=BodyType.NONE))
+    stage.add(Sprite(cloud, x=x, y=120, layer=-1))
 
 camera_bounds = Bounds(world.bounds.left, view.bottom, world.bounds.right, view.top)
 stage.follow(hero, offset=(-100, 0), bounds=camera_bounds)

@@ -4,6 +4,7 @@ from pathlib import Path
 
 from plocks import (
     Anchor,
+    BodyType,
     Box,
     Event,
     GamepadButton,
@@ -16,7 +17,7 @@ from plocks import (
 )
 
 assets = Path(__file__).resolve().parent / "assets"
-stage = Stage(width=800, height=450, physics=True, background="#fff0cc")
+stage = Stage(width=800, height=450, background="#fff0cc")
 
 # Player one already has Space for jumping; map extra controls here.
 player = stage.gamepads[0]
@@ -33,6 +34,7 @@ dino = Sprite(
     x=-260,
     y=-130,
     shape=Box(38, 58, center=(6, 34)),
+    body_type=BodyType.DYNAMIC,
 )
 stage.add(dino)
 dino.body.rotation_locked = True

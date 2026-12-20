@@ -409,3 +409,13 @@ def sprite_script_periodic(event: Event[Puppet, float]) -> Script[Sprite]:
 @hero.every(seconds=1)  # error
 def wrong_periodic_return(event: Event[Sprite, float]) -> int:
     return 1
+
+
+from plocks import Contact
+Contact(friction="slippery")  # error
+Contact(drag=5)  # error
+Sprite(hero.image, body_group=42)  # error
+Sprite(hero.image, contact_with={"*": 1})  # error
+TileMap(["#"], {"#": hero.image}, tile_size=(32, 32), body_groups={"#": 1})  # error
+TileMap(["#"], {"#": hero.image}, tile_size=(32, 32), contact_with={"#": Contact(bounce=1)})  # error
+stage.physics.contact("hero", "*", bounce="high")  # error

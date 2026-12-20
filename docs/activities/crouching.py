@@ -4,13 +4,13 @@ from plocks import Anchor, BodyType, Event, GamepadButton, Image, Key, Sprite, S
 
 
 def main() -> None:
-    stage = Stage(physics=True, background="midnightblue")
+    stage = Stage(background="midnightblue")
     player = stage.gamepads[0]
     player.map_left_stick(left=Key.LEFT, right=Key.RIGHT)
     player.map_key(Key.DOWN, GamepadButton.DOWN)
     standing = Image.rectangle(24, 60, color="orange", anchor=Anchor.BOTTOM_CENTER)
     crouching = Image.rectangle(24, 24, color="gold", anchor=Anchor.BOTTOM_CENTER)
-    hero = Sprite(standing, x=-160, y=-80)
+    hero = Sprite(standing, x=-160, y=-80, body_type=BodyType.DYNAMIC)
     ground = Sprite(Image.rectangle(480, 20, color="seagreen"), y=-90, body_type=BodyType.STATIC)
     ceiling = Sprite(Image.rectangle(140, 20, color="skyblue"), y=-30, body_type=BodyType.STATIC)
     for actor in (ground, ceiling, hero):

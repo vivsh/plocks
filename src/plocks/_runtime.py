@@ -22,8 +22,8 @@ from .geometry import Point
 from .input import Key, MouseButton
 
 if TYPE_CHECKING:
+    from ._collisions import _Impact
     from ._commands import Actor
-    from .events import Collision
     from .stage import Stage
 
 
@@ -289,7 +289,7 @@ def advance(stage: Stage, now: float) -> None:
 
                     _check_callback_result(result, "update")
         if stage.running and not stage.paused:
-            impacts: tuple[tuple[Actor, Collision], ...] = ()
+            impacts: tuple[_Impact, ...] = ()
             if stage._physics is not None:
                 from ._physics import _integrate
 

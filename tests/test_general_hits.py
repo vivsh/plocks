@@ -435,11 +435,17 @@ def test_approved_collision_ownership_inventory() -> None:
     from plocks import Body, Puppet
 
     assert "Collision" in plocks.__all__
-    assert {field.name for field in fields(Collision)} == {"target", "point", "normal", "cell"}
+    assert {field.name for field in fields(Collision)} == {
+        "target",
+        "point",
+        "normal",
+        "cell",
+        "body_group",
+    }
     assert "_hit_contacts" in Stage.__slots__
     assert not any("contact" in field for field in Body.__slots__)
-    assert not any("contact" in field for field in Sprite.__slots__)
-    assert not any("contact" in field for field in Puppet.__slots__)
+    assert {field for field in Sprite.__slots__ if "contact" in field} == {"_contact_with"}
+    assert {field for field in Puppet.__slots__ if "contact" in field} == {"_contact_with"}
 
 
 def test_circle_collider_uses_surface_point_not_picture_rectangle(arena: Stage) -> None:

@@ -49,6 +49,7 @@ class Collision:
     Used as on_collision Event.data. target is the other Sprite/Puppet/TileMap; the
     Event.target is the receiving actor. normal points out of the other surface
     towards the receiver. cell is (row, column) for a tile, otherwise None.
+    body_group gives the other body's or tile's group at contact time.
     Values are immutable snapshots; later motion or edits do not update them.
     """
 
@@ -56,6 +57,7 @@ class Collision:
     point: Point
     normal: Point
     cell: tuple[int, int] | None
+    body_group: str | None = None
 
 
 type Click = tuple[Point, MouseButton]
