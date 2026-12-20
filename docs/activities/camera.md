@@ -36,7 +36,7 @@ For a fixed view, replace the follow line with:
 stage.camera = (0, 0)
 ```
 
-Setting the camera yourself stops following. `stage.stop_following()` instead
+Setting the camera yourself stops following. `stage.unfollow()` instead
 leaves the view exactly where it is. Pausing freezes automatic following too.
 
 **Notice:** Canvas text and ordinary UI controls stay fixed on the screen

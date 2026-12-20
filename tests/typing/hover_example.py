@@ -487,6 +487,7 @@ def gameplay_foundations() -> None:
         assert_type(hero.follow_path(route), Action)
         assert_type(hero.sequence().follow_path(route), Script[Sprite])
     stage.follow(hero, bounds=world.bounds, smoothing=0.1)
+    stage.unfollow()
     assert_type(stage.physics.rope((0, 100), hero), Rope)
     hinge = stage.physics.hinge(hero, coin)
     assert_type(hinge, Hinge)

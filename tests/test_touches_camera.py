@@ -163,6 +163,24 @@ def test_follow_clamps_smooths_and_manual_assignment_validates_before_cancelling
     assert stage.camera == (12, 30) and stage._camera_follow is None
 
 
+def test_unfollow_freezes_camera_until_follow_is_called_again(stage: Stage) -> None:
+    """Unfollow preserves the current view, even during a smoothed camera movement."""
+    hero = Sprite(IMAGE, x=60, y=20)
+    stage.add(hero)
+    stage.follow(hero, smoothing=0.3)
+    ticks(stage, 3)
+    frozen = stage.camera
+    assert frozen != hero.position
+    stage.unfollow()
+    stage.unfollow()
+    hero.position = (80, 30)
+    ticks(stage, 5)
+    assert stage.camera == frozen and stage._camera_follow is None
+    stage.follow(hero)
+    ticks(stage)
+    assert stage.camera == hero.position
+
+
 def test_follow_pause_and_removal_freeze_camera(stage: Stage) -> None:
     """Paused simulation or removal cannot advance a retained following target."""
     hero = Sprite(IMAGE, x=20)

@@ -180,7 +180,7 @@ def _foundation_tools(command: Callable[[str], None]) -> None:
     time.sleep(0.2)
     command(
         "assert route_action.done and hero.position==(0,0) and stage.camera==(0,0); "
-        "stage.stop_following()"
+        "stage.unfollow()"
     )
     command("from plocks import Anchor, Image, ImageGrid, ImageMap")
     command(

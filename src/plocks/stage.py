@@ -361,7 +361,7 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
             smoothing: Follow gently over this many seconds; 0 follows immediately.
 
         Setting stage.camera yourself, removing the actor, or calling
-        stop_following() stops the camera following.
+        unfollow() stops the camera following.
         """
         _open(self)
         _actor(self, actor)
@@ -375,7 +375,7 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
         _target(self, config)
         self._camera_follow = config
 
-    def stop_following(self) -> None:
+    def unfollow(self) -> None:
         """Freeze the current camera position and stop automatic following."""
         self._camera_follow = None
 
