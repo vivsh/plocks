@@ -28,6 +28,7 @@ plocks run frog_hop
 | [Signal Station](signal_station.py) | Broadcasts that carry data |
 | [Kite Parade](puppet_parade.py) | A puppet with joints and poses |
 | [Tide Pool Dash](tide_pool.py) | Two players sharing one keyboard |
+| [Village Builder](village_builder.py) | Give villagers jobs, gather resources and build with progress bars that follow sprites |
 
 In a checkout, run a file directly with `python examples/sky_mail.py`. From any
 folder with Plocks installed, run `plocks run sky_mail`. To make a copy you can

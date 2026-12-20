@@ -115,7 +115,7 @@ own characters or paint a level, try the [Pixelorama and Tiled lessons](docs/art
 ## Examples
 
 Start with Frog Hop or Sky Post. Both use one click to start a script.
-Run `plocks examples` to list all eleven single-file games.
+Run `plocks examples` to list all twelve single-file games.
 
 | Try a game | What you’ll learn |
 | --- | --- |
@@ -134,7 +134,7 @@ cd my-game
 python main.py
 ```
 
-**Want a longer adventure?** Try Sky Steps or Tide Pool Dash, or build Dino Dash one step at a time. [All examples](examples/README.md) ·
+**Want a longer adventure?** Try Sky Steps, Tide Pool Dash or Village Builder, or build Dino Dash one step at a time. [All examples](examples/README.md) ·
 [Dino Dash course](docs/dino-run/index.md)
 
 ## Advanced projects
@@ -150,6 +150,7 @@ that slows bodies down and bouncy trampolines.
 | Add gravity, ropes, or moving parts | [Physics](docs/activities/physics.md) · [Ropes](docs/activities/connections.md) · [Hinges and motors](docs/activities/assemblies.md) · [Ice, mud and trampolines](docs/activities/surfaces.md) |
 | Build a bigger world | [Camera following](docs/activities/camera.md) · [Tile maps](docs/art/tiled.md) · [Route finding](docs/activities/navigation.md) |
 | Animate a character or flash its picture | [Kite Parade](examples/puppet_parade.py) · [Graphic effects](docs/activities/effects.md) |
+| Build a village with working sprites | [Village Builder](examples/village_builder.py) uses resources and progress bars above villagers and buildings |
 | Make enemies, copies, or fast shots | [Clones](docs/activities/clones.md) · [Collisions and projectiles](docs/activities/hits.md) |
 | Add gamepads or a computer player | [Controls](docs/activities/controls.md) · [Computer players](docs/activities/computer-players.md) |
 

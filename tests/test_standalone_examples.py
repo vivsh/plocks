@@ -38,6 +38,7 @@ NAMES = (
     "sky_mail",
     "swing_lab",
     "tide_pool",
+    "village_builder",
 )
 
 
@@ -220,3 +221,77 @@ def test_tide_pool_uses_both_keyboard_sticks(play: Callable[[str], dict[str, obj
     _key(stage, pygame.event.Event(pygame.KEYDOWN, key=pygame.K_a))
     tick(stage, 100)
     assert cast(dict[Sprite, int], game["points"])[crab] == 1
+
+
+def test_village_builder_progress_and_construction(
+    play: Callable[[str], dict[str, object]],
+) -> None:
+    from plocks import Action, Button, Panel, ProgressBar
+
+    game = play("village_builder")
+    stage = cast(Stage, game["stage"])
+    one = cast(Sprite, game["worker_one"])
+    two = cast(Sprite, game["worker_two"])
+    tree = cast(Sprite, game["tree"])
+    rock = cast(Sprite, game["rock"])
+    jobs = cast(dict[Sprite, tuple[str, Action]], game["jobs"])
+    resources = cast(dict[str, int], game["resources"])
+    meters = cast(dict[Sprite, ProgressBar], game["meters"])
+    building_meter = cast(ProgressBar, game["building_meter"])
+    cottage = cast(Sprite, game["cottage_plot"])
+    market = cast(Sprite, game["market_plot"])
+    build = cast(Button, game["build"])
+    bottom = cast(Panel, game["bottom"])
+
+    def actor_click(actor: Sprite) -> None:
+        click(stage, (actor.x, actor.y + actor.image.height / 2))
+
+    def build_click() -> None:
+        click(
+            stage, (bottom.position[0] + build.position[0], bottom.position[1] + build.position[1])
+        )
+
+    assert not build.enabled and not building_meter.visible
+    build_click()
+    assert resources == {"wood": 0, "stone": 0}
+
+    actor_click(tree)
+    first_trip = jobs[one][1]
+    actor_click(rock)
+    assert first_trip.cancelled
+    actor_click(tree)
+    actor_click(two)
+    actor_click(rock)
+    tick(stage, 25)
+    for worker in (one, two):
+        meter = meters[worker]
+        assert meter.visible and meter.position == (worker.x, worker.y + worker.image.height + 9)
+        assert meter.value == 0
+
+    tick(stage, 55)
+    assert all(0 < meters[worker].value < meters[worker].maximum for worker in (one, two))
+    tick(stage, 370)
+    assert resources["wood"] >= 4 and resources["stone"] >= 2 and build.enabled
+    before = dict(resources)
+    build_click()
+    assert resources["wood"] == before["wood"] - 4 and resources["stone"] == before["stone"] - 2
+    tick(stage, 90)
+    assert building_meter.visible and 0 < building_meter.value < building_meter.maximum
+    assert building_meter.position == (cottage.x, cottage.y + cottage.image.height + 12)
+    tick(stage, 100)
+    assert not building_meter.visible and cottage.image.width == 104
+    assert build.text.startswith("Market")
+
+    for _ in range(12):
+        if build.enabled:
+            break
+        tick(stage, 120)
+    assert build.enabled
+    build_click()
+    tick(stage, 30)
+    assert building_meter.visible and building_meter.position[0] == market.x
+    tick(stage, 165)
+    assert market.image.width == 108 and stage.paused and build.text == "Village complete!"
+    assert (
+        not jobs and not building_meter.visible and not any(bar.visible for bar in meters.values())
+    )

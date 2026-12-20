@@ -71,6 +71,9 @@ A child following its own character is still clipped to its panel. Add the
 panel, its target and any other followed actors to the same stage first.
 
 Try [Meteor Mail](../../examples/clone_blaster.py) to see the moving progress meter.
+In [Village Builder](../../examples/village_builder.py), a bar above each
+villager fills while they gather resources. A building has its own construction
+bar. Run `plocks run village_builder` to try it.
 
 ## 3. Try the Play again button
 
