@@ -185,6 +185,10 @@ def frame(stage: Stage) -> None:
     target = stage._target
     if target is None:
         return
+    if stage._ui_focus is not None:
+        from .ui import _check_focus
+
+        _check_focus(stage._ui_focus)
     members = sorted(stage._members, key=attrgetter("layer"))
     display = stage._accelerated_display
     if display is not None:

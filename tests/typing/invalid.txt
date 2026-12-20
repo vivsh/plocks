@@ -205,6 +205,9 @@ async def async_bot(event: Event[Stage, float]) -> GamepadInput:
 from plocks import Button, Hinge, Label, ProgressBar
 button = Button("Go")
 bar = ProgressBar()
+bar.follow(button)  # error
+bar.follow(hero, offset=(0, "up"))  # error
+stage.world_to_screen((0, "up"))  # error
 hero.follow_path(((0, "far"),))  # error
 hero.follow_path(((0, 0),), speed="fast")  # error
 hero.on_touch(person, person.sequence())  # error

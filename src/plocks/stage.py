@@ -489,17 +489,22 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
         try:
             if isinstance(obj, Panel):
                 for child in obj._children:
+                    child.unfollow()
                     if self._ui_focus is child:
                         self._ui_focus = None
                     child._stage = None
+                obj.unfollow()
                 obj._stage = None
             if isinstance(obj, (Button, Label, ProgressBar)):
+                obj.unfollow()
                 if self._ui_focus is obj:
                     self._ui_focus = None
                 obj._stage = None
             if isinstance(obj, (Sprite, Puppet)):
                 from ._gamepads import _input_bindings
+                from .ui import _unfollow_removed_actor
 
+                _unfollow_removed_actor(self, obj)
                 for binding in _input_bindings(self):
                     if binding.handler.actor is obj:
                         binding.next_repeat = None
@@ -967,6 +972,18 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
         _sync(callback, "draw")
         self._draws.append(callback)
         return callback
+
+    def world_to_screen(self, point: Point) -> Point:
+        """Convert world coordinates to centered screen coordinates used by GUI controls."""
+        x, y = _point(point)
+        cx, cy = self.camera
+        return _point((x - cx, y - cy), "screen position")
+
+    def screen_to_world(self, point: Point) -> Point:
+        """Convert centered screen coordinates, such as mouse.position, to world coordinates."""
+        x, y = _point(point)
+        cx, cy = self.camera
+        return _point((x + cx, y + cy), "world position")
 
     def to_screen(self, point: Point, *, world: bool = True) -> Point:
         """Convert centered coordinates to top-left screen pixels; world applies camera."""

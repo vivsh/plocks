@@ -499,6 +499,12 @@ def gameplay_foundations() -> None:
     for control in (label, bar, button):
         stage.add(control)
     assert_type(stage.focused_button, Button | None)
+    assert_type(stage.world_to_screen(hero.position), Point)
+    assert_type(stage.screen_to_world(stage.mouse.position), Point)
+    bar.follow(hero, offset=(0, 35))
+    label.follow(hero)
+    button.follow(coin)
+    bar.unfollow()
 
     @button.on_click
     def resume(event: Event[Button, None]) -> None:

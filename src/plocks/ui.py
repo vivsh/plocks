@@ -3,15 +3,76 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from .errors import StageError
 from .events import Event
 from .geometry import Color, Point, _integer, _number, _point, _positive
 from .imaging import Anchor
 from .theme import _theme, _validate_color
 
 if TYPE_CHECKING:
+    from ._commands import Actor
     from .stage import Stage
+
+
+@dataclass(frozen=True, slots=True)
+class _UIFollow:
+    actor: Actor
+    offset: Point
+
+
+def _follow_position(control: Label | Button | ProgressBar | Panel, follow: _UIFollow) -> Point:
+    stage = control._stage
+    if stage is None:
+        raise StageError("Add the control to a stage before following an actor")
+    x, y = stage.world_to_screen(follow.actor.position)
+    x, y = x + follow.offset[0], y + follow.offset[1]
+    if not isinstance(control, Panel) and control._panel is not None:
+        from ._ui_layout import _panel_offset
+
+        px, py = _panel_offset(stage, control._panel)
+        x -= px
+        y -= py
+    return _point((x, y), "follow position")
+
+
+def _resolved_position(control: Label | Button | ProgressBar | Panel) -> Point:
+    position = control._position
+    return _follow_position(control, position) if isinstance(position, _UIFollow) else position
+
+
+def _follow(control: Label | Button | ProgressBar | Panel, actor: Actor, offset: Point) -> None:
+    from .stage import _actor, _open
+
+    stage = control._stage
+    if stage is None:
+        raise StageError("Add the control to a stage before following an actor")
+    _open(stage)
+    _actor(stage, actor)
+    binding = _UIFollow(actor, _point(offset, "offset"))
+    _follow_position(control, binding)
+    control._position = binding
+    if isinstance(control, (Button, Panel)):
+        _check_focus(control)
+
+
+def _unfollow_removed_actor(stage: Stage, actor: Actor) -> None:
+    """Freeze and hide every attached control following the removed actor."""
+    for obj in stage._members:
+        controls: tuple[Label | Button | ProgressBar | Panel, ...]
+        if isinstance(obj, Panel):
+            controls = (obj, *obj._children)
+        elif isinstance(obj, (Label, Button, ProgressBar)):
+            controls = (obj,)
+        else:
+            continue
+        for control in controls:
+            binding = control._position
+            if isinstance(binding, _UIFollow) and binding.actor is actor:
+                control.unfollow()
+                control.visible = False
 
 
 def _text(value: str, *, multiline: bool = True) -> str:
@@ -56,6 +117,8 @@ class Label:
         "_text",
         "_visible",
     )
+
+    _position: Point | _UIFollow
 
     def __init__(
         self,
@@ -119,12 +182,26 @@ class Label:
 
     @property
     def position(self) -> Point:
-        """Anchor position: screen coordinates, or local to a containing panel; x right, y up."""
-        return self._position
+        """Anchor position in centered screen or panel-local coordinates; assign to end following."""
+        return _resolved_position(self)
 
     @position.setter
     def position(self, value: Point) -> None:
         self._position = _point(value)
+
+    def follow(self, actor: Actor, *, offset: Point = (0, 0)) -> None:
+        """Follow an attached sprite or Puppet, keeping this control's anchor offset.
+
+        Add both to the same stage first. The offset uses centered screen pixels,
+        with y increasing upwards. Camera and actor movement are reflected live.
+        Explicit position assignment or unfollow() ends following.
+        """
+        _follow(self, actor, offset)
+
+    def unfollow(self) -> None:
+        """Keep the current position and stop following an actor."""
+        if isinstance(self._position, _UIFollow):
+            self.position = self.position
 
     @property
     def layer(self) -> int:
@@ -169,6 +246,8 @@ class Button:
         "_visible",
         "_width",
     )
+
+    _position: Point | _UIFollow
 
     def __init__(
         self,
@@ -273,13 +352,27 @@ class Button:
 
     @property
     def position(self) -> Point:
-        """Anchor position: screen coordinates, or local to a containing panel; x right, y up."""
-        return self._position
+        """Anchor position in centered screen or panel-local coordinates; assign to end following."""
+        return _resolved_position(self)
 
     @position.setter
     def position(self, value: Point) -> None:
         self._position = _point(value)
         _check_focus(self)
+
+    def follow(self, actor: Actor, *, offset: Point = (0, 0)) -> None:
+        """Follow an attached sprite or Puppet, keeping this control's anchor offset.
+
+        Add both to the same stage first. The offset uses centered screen pixels,
+        with y increasing upwards. Camera and actor movement are reflected live.
+        Explicit position assignment or unfollow() ends following.
+        """
+        _follow(self, actor, offset)
+
+    def unfollow(self) -> None:
+        """Keep the current position and stop following an actor."""
+        if isinstance(self._position, _UIFollow):
+            self.position = self.position
 
     @property
     def layer(self) -> int:
@@ -324,6 +417,8 @@ class ProgressBar:
         "_visible",
         "_width",
     )
+
+    _position: Point | _UIFollow
 
     def __init__(
         self,
@@ -416,12 +511,26 @@ class ProgressBar:
 
     @property
     def position(self) -> Point:
-        """Anchor position: screen coordinates, or local to a containing panel; x right, y up."""
-        return self._position
+        """Anchor position in centered screen or panel-local coordinates; assign to end following."""
+        return _resolved_position(self)
 
     @position.setter
     def position(self, value: Point) -> None:
         self._position = _point(value)
+
+    def follow(self, actor: Actor, *, offset: Point = (0, 0)) -> None:
+        """Follow an attached sprite or Puppet, keeping this control's anchor offset.
+
+        Add both to the same stage first. The offset uses centered screen pixels,
+        with y increasing upwards. Camera and actor movement are reflected live.
+        Explicit position assignment or unfollow() ends following.
+        """
+        _follow(self, actor, offset)
+
+    def unfollow(self) -> None:
+        """Keep the current position and stop following an actor."""
+        if isinstance(self._position, _UIFollow):
+            self.position = self.position
 
     @property
     def layer(self) -> int:
@@ -466,6 +575,8 @@ class Panel:
         "_width",
     )
 
+    _position: Point | _UIFollow
+
     def __init__(
         self,
         *,
@@ -498,7 +609,6 @@ class Panel:
         child from its previous panel before adding it here. A staged panel also
         attaches the new child to its stage for theme/focus/event use.
         """
-        from .errors import StageError
         from .stage import _open
 
         if self._stage is not None:
@@ -517,6 +627,7 @@ class Panel:
         """Detach a child, clearing its stage/focus and retaining its own settings."""
         if control not in self._children:
             raise ValueError("This control is not in the panel")
+        control.unfollow()
         if isinstance(control, Button):
             _blur(control)
         self._children.remove(control)
@@ -530,13 +641,27 @@ class Panel:
 
     @property
     def position(self) -> Point:
-        """Anchor position in centered screen coordinates; independent of the camera."""
-        return self._position
+        """Anchor position in centered screen coordinates; assign to end following."""
+        return _resolved_position(self)
 
     @position.setter
     def position(self, value: Point) -> None:
         self._position = _point(value)
         _check_focus(self)
+
+    def follow(self, actor: Actor, *, offset: Point = (0, 0)) -> None:
+        """Follow an attached sprite or Puppet, keeping this control's anchor offset.
+
+        Add both to the same stage first. The offset uses centered screen pixels,
+        with y increasing upwards. Camera and actor movement are reflected live.
+        Explicit position assignment or unfollow() ends following.
+        """
+        _follow(self, actor, offset)
+
+    def unfollow(self) -> None:
+        """Keep the current position and stop following an actor."""
+        if isinstance(self._position, _UIFollow):
+            self.position = self.position
 
     @property
     def width(self) -> float:

@@ -9,6 +9,7 @@ from plocks import (
     GamepadPress,
     Key,
     Label,
+    ProgressBar,
     Sprite,
     Stage,
 )
@@ -61,6 +62,10 @@ for x, y in ((-250, 116), (-125, 28), (0, 138), (125, 70), (250, 118)):
     rocks.append(rock)
 title = Label("METEOR MAIL    0 / 5 rocks cleared", position=(0, 190), size=28, color="#ffe78f")
 stage.add(title)
+# The meter above the ship fills as its five rocks are cleared.
+progress = ProgressBar(maximum=len(rocks), width=50, height=8, color="#ffe78f")
+stage.add(progress)
+progress.follow(ship, offset=(0, ship.image.height / 2 + 10))
 stage.add(Label("Arrows to move   ·   Hold X to fire stars", position=(0, -196), size=21))
 
 
@@ -90,6 +95,7 @@ def hit(event: Event[Sprite, Collision]) -> None:
     if isinstance(rock, Sprite) and rock in rocks:
         rocks.remove(rock)
         rock.remove()
+        progress.value = progress.maximum - len(rocks)
         title.text = f"METEOR MAIL    {5 - len(rocks)} / 5 rocks cleared"
     event.target.remove()
     if not rocks:

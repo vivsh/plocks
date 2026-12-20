@@ -39,7 +39,28 @@ stage.camera = (0, 0)
 Setting the camera yourself stops following. `stage.stop_following()` instead
 leaves the view exactly where it is. Pausing freezes automatic following too.
 
-**Notice:** Canvas text, labels and buttons stay on the screen while the level scrolls.
+**Notice:** Canvas text and ordinary UI controls stay fixed on the screen
+while the level scrolls. Look for the fox's label in the example. It moves with
+the fox because it uses `name.follow(hero, offset=(0, hero.image.height + 10))`.
+
+## Convert a point
+
+World coordinates tell you where things are in the level. Screen coordinates
+are measured from the center of the window. In both, x increases rightwards
+and y increases upwards. The camera chooses which world point is at the center
+of the screen.
+
+```python
+# Find the point on the screen where the hero appears.
+screen_point = stage.world_to_screen(hero.position)
+
+# Find the place in the world under the mouse.
+world_point = stage.screen_to_world(stage.mouse.position)
+```
+
+For a label or health bar that keeps following an actor, use
+[widget.follow()](ui.md#follow-a-character). The conversions are handy for
+placing something once or using the mouse to choose a point in the world.
 
 ## Make a longer world
 
@@ -87,8 +108,8 @@ transparent areas stay transparent, and you can change opacity during the game.
 Tile maps can use `parallax=(0.3, 1)` to make distant scenery scroll more slowly.
 Solid tiles use the normal `(1, 1)` so their pictures match their physical ground.
 
-Mouse events give screen positions. In a scrolling world, add `stage.camera` to
-find the world position, as Scrolling World's painting handler does.
+Mouse events give screen positions. Use `stage.screen_to_world(position)`
+when a click needs to reach a world object. [Try the pond painter](../../examples/mural.py).
 
 [Next: screen controls](ui.md)
 

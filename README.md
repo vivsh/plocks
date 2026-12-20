@@ -179,7 +179,10 @@ if __name__ == "__main__":
 `event.target` is the button that received the click. Type hints like
 `Event[Button, None]` help your editor suggest what the event can do. Hover
 over a Plocks name in your editor to see its help.
-[More buttons and menus](docs/activities/ui.md)
+Labels, buttons, panels and progress bars can also move with characters.
+For a health bar above a hero, use `health.follow(hero, offset=(0, 35))`
+after adding both to the stage.
+[More buttons, menus and following widgets](docs/activities/ui.md)
 
 ### Try ideas live with IPython
 

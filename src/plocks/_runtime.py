@@ -238,7 +238,7 @@ def _clicked_actor(stage: Stage, position: Point) -> Actor | None:
     from .puppets import Puppet
     from .sprites import Sprite
 
-    x, y = position[0] + stage.camera[0], position[1] + stage.camera[1]
+    x, y = stage.screen_to_world(position)
     ordered = sorted(stage._members, key=lambda obj: obj.layer)
     for actor in reversed(ordered):
         if isinstance(actor, (Sprite, Puppet)) and actor.visible:

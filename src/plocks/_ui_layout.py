@@ -51,9 +51,15 @@ def _control_rect(
         width, height = obj.width, obj.height
     rect = _rect(stage, obj.position, width, height, obj.anchor)
     if not isinstance(obj, Panel) and obj._panel is not None:
-        parent = _control_rect(stage, obj._panel)
-        rect.move_ip(parent.centerx - stage.width // 2, parent.centery - stage.height // 2)
+        x, y = _panel_offset(stage, obj._panel)
+        rect.move_ip(x, -y)
     return rect
+
+
+def _panel_offset(stage: Stage, panel: Panel) -> tuple[int, int]:
+    """The panel center's exact translation in centered screen coordinates."""
+    parent = _control_rect(stage, panel)
+    return parent.centerx - stage.width // 2, stage.height // 2 - parent.centery
 
 
 def _clip(stage: Stage, obj: Label | Button | ProgressBar) -> pygame.Rect:

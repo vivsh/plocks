@@ -47,7 +47,8 @@ def change_brush(event: Event[Button, None]) -> None:
 
 @stage.on_click
 def paint(event: Event[Stage, Click]) -> None:
-    (x, y), button = event.data
+    position, button = event.data
+    x, y = stage.screen_to_world(position)
     cell = world.cell_at(x=x, y=y)
     if cell is None:
         return

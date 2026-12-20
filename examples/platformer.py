@@ -66,6 +66,10 @@ for x in range(-240, int(world.bounds.right), 240):
 camera_bounds = Bounds(world.bounds.left, view.bottom, world.bounds.right, view.top)
 stage.follow(hero, offset=(-100, 0), bounds=camera_bounds)
 stage.add(Label("SKY STEPS  /  Reach the flag", position=(0, 196), color="#173b4d", size=27))
+# Keep the name above the fox, even while it jumps and the camera scrolls.
+name = Label("Fox", size=18, color="#173b4d")
+stage.add(name)
+name.follow(hero, offset=(0, hero.image.height + 10))
 footer = Panel(position=(0, -202), width=720, height=36, color="#173b4d")
 footer.add(Label("Arrows to run   ·   Space to jump   ·   R to reset", size=21))
 stage.add(footer)
