@@ -333,6 +333,95 @@ def test_look_ahead_activity_patrols_from_ledge_to_wall() -> None:
         close(stage)
 
 
+@pytest.mark.parametrize("penetration", [0.0, 0.1])
+@pytest.mark.parametrize("direction", [90, 270])
+@pytest.mark.parametrize("seam_gap", [0, 6])
+@pytest.mark.parametrize("shape", [Box(20, 32), Circle(10)])
+def test_floor_tile_seams_allow_tangential_travel(
+    penetration: float, direction: float, seam_gap: int, shape: Box | Circle
+) -> None:
+    """Decorative tiles and adjacent solid floor cells allow horizontal travel."""
+    stage = Stage()
+    tile = Image.rectangle(32, 32)
+    world = TileMap(
+        ["dddddd", "######"],
+        {"d": tile, "#": tile},
+        tile_size=(32, 32),
+        solid={"#"},
+        x=0,
+        y=32,
+    )
+    x = 22 - seam_gap if direction == 90 else 170 + seam_gap
+    height = shape.height / 2 if isinstance(shape, Box) else shape.radius
+    actor = Sprite(
+        Image.rectangle(20, 32),
+        x=x,
+        y=height - penetration,
+        body_type=BodyType.DYNAMIC,
+        shape=shape,
+    )
+    stage.add(world)
+    stage.add(actor)
+    try:
+        assert actor.body.can_travel(distance=100, direction=direction)
+        end_x = x + (100 if direction == 90 else -100)
+        assert (
+            stage.physics.shape_cast(
+                shape, start=actor.position, end=(end_x, actor.y), ignore=(actor,)
+            )
+            is None
+        )
+        assert not actor.body.can_travel(distance=4, direction=180)
+    finally:
+        close(stage)
+
+
+@pytest.mark.parametrize("penetration", [0.0, 0.1])
+def test_floor_seams_do_not_hide_a_real_wall(penetration: float) -> None:
+    """A raised cell still blocks the actor after several passable floor seams."""
+    stage = Stage()
+    tile = Image.rectangle(32, 32)
+    world = TileMap(
+        ["dddwdd", "######"],
+        {"d": tile, "w": tile, "#": tile},
+        tile_size=(32, 32),
+        solid={"w", "#"},
+        body_groups={"w": "wall"},
+        x=0,
+        y=32,
+    )
+    actor = Sprite(Image.rectangle(20, 32), x=16, y=16 - penetration, body_type=BodyType.DYNAMIC)
+    stage.add(world)
+    stage.add(actor)
+    try:
+        hit = actor.body.shape_cast(distance=100, direction=90)
+        assert hit is not None
+        assert hit.target is world and hit.cell == (0, 3) and hit.body_group == "wall"
+        assert hit.distance == pytest.approx(70)
+        assert hit.normal == pytest.approx((-1, 0))
+        assert actor.body.can_travel(distance=69, direction=90)
+        assert not actor.body.can_travel(distance=71, direction=90)
+        actor.y = 15  # Deep overlap still blocks rather than treating it as support.
+        assert not actor.body.can_travel(distance=8, direction=90)
+    finally:
+        close(stage)
+
+
+def test_wall_tile_seams_allow_vertical_sliding() -> None:
+    """The same contact rule works beside a tiled wall."""
+    stage = Stage()
+    tile = Image.rectangle(32, 32)
+    world = TileMap(["#"] * 6, {"#": tile}, tile_size=(32, 32), solid={"#"}, x=0, y=192)
+    actor = Sprite(Image.rectangle(20, 20), x=-10, y=176, body_type=BodyType.DYNAMIC)
+    stage.add(world)
+    stage.add(actor)
+    try:
+        assert actor.body.can_travel(distance=100, direction=180)
+        assert not actor.body.can_travel(distance=4, direction=90)
+    finally:
+        close(stage)
+
+
 def test_resting_body_can_travel_horizontally() -> None:
     """Solver-floor penetration must not make an enemy see a wall in front of itself."""
     from plocks._physics import _integrate

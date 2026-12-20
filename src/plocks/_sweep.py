@@ -97,6 +97,31 @@ def _witness(
     return _point((nx * plane + tx * tangent, ny * plane + ty * tangent))
 
 
+def _clear_of_face(expanded: pymunk.Shape, start: Point, delta: Point, slop: float) -> bool:
+    """A path staying outside a convex support plane permits tangential travel.
+
+    A segment query at a tiled corner can report the side face even when the
+    entire path slides along the top face. The expanded polygon's support
+    planes also account for rounded colliders and tolerated resting overlap.
+    """
+    import pymunk
+
+    if not isinstance(expanded, pymunk.Poly):
+        return False
+    vertices = expanded.get_vertices()
+    for a, b in zip(vertices, vertices[1:] + vertices[:1], strict=True):
+        edge = b - a
+        # The convex core's vertices are counterclockwise.
+        length = edge.length
+        nx, ny = edge.y / length, -edge.x / length
+        if delta[0] * nx + delta[1] * ny < -1e-8:
+            continue
+        gap = (start[0] - a.x) * nx + (start[1] - a.y) * ny - expanded.radius
+        if gap >= -slop - 1e-8:
+            return True
+    return False
+
+
 def _sweep(
     shape: pymunk.Shape,
     start: Point,
@@ -119,7 +144,10 @@ def _sweep(
         normal = float(initial.gradient.x), float(initial.gradient.y)
         approach = dx * normal[0] + dy * normal[1]
         if initial.distance <= 1e-8:
-            if movement and approach >= -1e-8 and initial.distance >= -slop - 1e-8:
+            if movement and (
+                (approach >= -1e-8 and initial.distance >= -slop - 1e-8)
+                or _clear_of_face(expanded, start, (dx, dy), slop)
+            ):
                 return None
             if not movement:
                 return 0.0, start, (0.0, 0.0)
@@ -130,7 +158,10 @@ def _sweep(
         if hit.shape is None:
             return None
         normal = float(hit.normal.x), float(hit.normal.y)
-        if movement and dx * normal[0] + dy * normal[1] >= -1e-8:
+        if movement and (
+            dx * normal[0] + dy * normal[1] >= -1e-8
+            or _clear_of_face(expanded, start, (dx, dy), slop)
+        ):
             return None
         anchor = start[0] + dx * hit.alpha, start[1] + dy * hit.alpha
         return float(hit.alpha), _witness(shape, anchor, offsets, normal), normal
