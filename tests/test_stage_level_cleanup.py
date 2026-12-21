@@ -160,7 +160,7 @@ def test_removing_a_tilemap_does_not_rewrite_its_edited_cells() -> None:
     world = TileMap(["##"], {"#": image}, tile_size=(40, 40), solid={"#"}, x=0, y=20)
     stage.add(world)
     try:
-        world.set_tile(row=0, column=0, tile=None)
+        world.set_cell(row=0, column=0, tile=None)
         stage.remove(world)
         assert world not in stage.objects and not stage.physics._terrain
         assert world.cells == ((None, "#"),)
@@ -189,7 +189,7 @@ def test_touch_decorator_survives_resetting_and_readding_the_same_map() -> None:
     stage._state, stage._last_wall = "running", 0.0
     try:
         tick(stage)
-        world.set_tile(row=0, column=0, tile=None)
+        world.set_cell(row=0, column=0, tile=None)
         stage.remove(world)
         tick(stage)
         world.reset_tiles()
@@ -230,7 +230,7 @@ def test_repeated_new_levels_have_fresh_tiles_and_collision_events() -> None:
                 tick(stage)
             assert len(hits) == number + 1
             assert hits[-1].target is level and hits[-1].cell == (0, 0)
-            level.set_tile(row=0, column=0, tile=None)
+            level.set_cell(row=0, column=0, tile=None)
             stage.remove(level)
             assert not stage.physics._terrain
     finally:

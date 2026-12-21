@@ -47,12 +47,12 @@ def test_cell_addressing_edges_and_editing() -> None:
     assert world.cell_at(x=0, y=-10) is None
     assert world.get_tile(row=0, column=1) is None
     before = world.cells
-    world.set_tile(row=0, column=1, tile="#")
+    world.set_cell(row=0, column=1, tile="#")
     assert before[0][1] is None
     assert world.get_tile(row=0, column=1) == "#"
-    world.set_tile(row=0, column=1, tile=None)
+    world.set_cell(row=0, column=1, tile=None)
     with pytest.raises(KeyError):
-        world.set_tile(row=0, column=0, tile="z")
+        world.set_cell(row=0, column=0, tile="z")
     with pytest.raises(IndexError):
         world.get_tile(row=-1, column=0)
 
@@ -67,7 +67,7 @@ def test_solid_overlap_not_empty_area_or_edges() -> None:
     assert sprite.touching(world)
     sprite.position = (5, -5)
     assert not sprite.touching(world)
-    world.set_tile(row=0, column=0, tile=None)
+    world.set_cell(row=0, column=0, tile=None)
     assert world.tiles_touching(world.bounds) == ()
 
 

@@ -23,8 +23,9 @@ world = TileMap(
     empty=" ",
     x=-len(rows[0]) * tile / 2,
     y=len(rows) * tile / 2,
-    solid={"#"},
 )
+# Moss tiles are walls. Every cell with this letter blocks the path.
+world.update_tile("#", collision="solid")
 stage.add(world)
 hero = Sprite(characters.explorer().resized(23, 26).with_anchor(Anchor.CENTER))
 hero.position = world.cell_center(row=1, column=1)

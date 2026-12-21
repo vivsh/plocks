@@ -196,7 +196,7 @@ def test_tile_rule_validation_join_and_edit() -> None:
     try:
         first = stage.physics.raycast((16, 20), (16, -50))
         assert first is not None and first.body_group == "mud"
-        world.set_tile(row=0, column=0, tile=None)
+        world.set_cell(row=0, column=0, tile=None)
         assert stage.physics.raycast((16, 20), (16, -50)) is None
         world.reset_tiles()
         assert stage.physics.raycast((16, 20), (16, -50)) is not None

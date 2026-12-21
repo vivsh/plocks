@@ -55,10 +55,26 @@ replacing your old ZIP, and running the same Python file.
 - `knight.animations` lists the clips; `knight.animation("walk")` makes a Script.
 - `art.image("coin")` loads the first coin image if you have a sheet named coin.
 - `level.region("exit")` gives the bounds of a rectangle marker named exit.
+- `level.tile_key("Grass")` finds the palette key for a uniquely named tile.
 
 Names must match your export. If your pack has only one map or sheet, you
 can use `art.map()` or `art.sheet()`. You can also unpack the ZIP and pass
 its folder to ArtPack.
+
+## Change tiles in your game
+
+```python
+ground = level.layers["Ground"]
+ground.set_cell(row=1, column=2, tile=level.tile_key("Grass"))
+
+level.update_tile("Grass", layer="Ground", collision="solid")
+```
+
+The first line that changes the map replaces just one cell. The last line
+makes every Grass tile in that layer solid, including flipped versions.
+Names must match the exported artwork. If names repeat, use
+`level.tile_keys("Grass")` and edit a specific key with
+`ground.update_tile(key, collision="solid")`.
 
 ## Add physics
 
@@ -77,7 +93,22 @@ You can still choose your own Box or Circle in Python.
 Solid tiles stop physical actors, while one-way tiles let them jump through
 from below. A decorative layer can scroll at a different speed using its
 parallax settings. Give special tiles a body group like ice or mud to use
-Plocks' named contact rules.
+Plocks' named contact rules. You can also give a tile its own rule in Python.
+
+```python
+from plocks import Contact
+
+level.update_tile(
+    "Ice",
+    layer="Ground",
+    collision="solid",
+    body_group="ice",
+    contact_with={"*": Contact(friction=0.05)},
+)
+```
+
+Try `collides_with={"player"}` for a tile that only blocks the player
+group. A change works during play as well as during setup.
 
 Explore the [physics activities](../activities/physics.md) to add jumping and
 movement with a physical body.

@@ -20,6 +20,7 @@ from plocks import (
     AnimationSheet,
     AssetError,
     Bounds,
+    Contact,
     Image,
     PixeloramaSheet,
     Sprite,
@@ -335,13 +336,97 @@ def test_actual_tiled_marker_and_matrix_mutation() -> None:
     grid = TileMap(
         [["ground", None]], {"ground": ART / "ground.png"}, tile_size=(32, 32), solid={"ground"}
     )
-    grid.set_tile(row=0, column=1, tile="ground")
+    grid.set_cell(row=0, column=1, tile="ground")
     assert grid.cells == (("ground", "ground"),)
     with pytest.raises(ValueError):
         grid.parallax = (0.5, 1)
     assert grid.parallax == (1, 1)
     with pytest.raises(TypeError):
         imported.layers["other"] = ground  # type: ignore[index]
+    assert not imported.tile_names
+
+
+def test_tiled_authored_names_preserve_palette_keys_and_flips(tmp_path: Path) -> None:
+    assets = game(tmp_path)
+    path = assets / "jungle.tmj"
+    data = _document(path)
+    atlas = cast(list[dict[str, object]], data["tilesets"])[0]
+    data["tilesets"] = [
+        {
+            **atlas,
+            "firstgid": gid,
+            "tiles": [{"id": 0, "properties": [{"name": "name", "type": "string", "value": name}]}],
+        }
+        for gid, name in ((1, "Café floor"), (7, "Wall"), (12, "Wall"))
+    ] + [{**atlas, "firstgid": 20}]
+    layers = cast(list[dict[str, object]], data["layers"])
+    cast(list[int], layers[0]["data"])[40] = 0x80000001
+    save(path, data)
+    archive_path = tmp_path / "world.zip"
+    with ZipFile(archive_path, "w") as archive:
+        archive.write(path, "assets/maps/jungle.tmj")
+        archive.write(assets / "ground.png", "assets/maps/ground.png")
+    for source in (path, archive_path):
+        level = TiledMap(source)
+        ground = level.layers["Ground"]
+        flipped = str(0x80000001)
+        assert ground.get_tile(row=4, column=0) == flipped
+        assert level.tile_names == {
+            "1": "Café floor",
+            "7": "Wall",
+            "12": "Wall",
+            flipped: "Café floor",
+        }
+        assert set(ground.palette) == {"1", "7", "12", "20", flipped}
+        assert level.tile_key("Café floor") == "1"
+        assert level.tile_keys("Wall") == ("7", "12")
+        assert level.tile_keys("Missing") == ()
+        with pytest.raises(KeyError, match="Multiple tiles named"):
+            level.tile_key("Wall")
+        with pytest.raises(KeyError, match="No tile named"):
+            level.tile_key("Missing")
+        with pytest.raises(TypeError):
+            level.tile_names["1"] = "Renamed"  # type: ignore[index]
+        with pytest.raises(KeyError, match="Multiple tiles named"):
+            level.update_tile("Wall", layer="Ground", collision="solid")
+        before = tuple(layer.solid for key, layer in level.layers.items() if key != "Ground")
+        level.update_tile(
+            "Café floor",
+            layer="Ground",
+            collision="solid",
+            body_group="ice",
+            contact_with={"*": Contact(friction=0.1)},
+            collides_with=(name for name in ["player"]),
+        )
+        assert {"1", flipped} <= ground.solid
+        assert ground.body_groups["1"] == ground.body_groups[flipped] == "ice"
+        assert (
+            ground.contact_with["1"] == ground.contact_with[flipped] == {"*": Contact(friction=0.1)}
+        )
+        assert ground.collides_with["1"] == ground.collides_with[flipped] == {"player"}
+        assert (
+            tuple(layer.solid for key, layer in level.layers.items() if key != "Ground") == before
+        )
+        ground.set_cell(row=4, column=0, tile=level.tile_key("Café floor"))
+        assert ground.get_tile(row=4, column=0) == "1"
+
+
+@pytest.mark.parametrize("problem", ["type", "value", "blank", "duplicate"])
+def test_tiled_rejects_invalid_tile_names(tmp_path: Path, problem: str) -> None:
+    path = game(tmp_path) / "jungle.tmj"
+    data = _document(path)
+    atlas = cast(list[dict[str, object]], data["tilesets"])[0]
+    prop: dict[str, object] = {"name": "name", "type": "string", "value": "Ground"}
+    if problem == "type":
+        prop["type"] = "int"
+    elif problem == "value":
+        prop["value"] = 1
+    elif problem == "blank":
+        prop["value"] = " "
+    atlas["tiles"] = [{"id": 0, "properties": [prop, prop] if problem == "duplicate" else [prop]}]
+    save(path, data)
+    with pytest.raises(AssetError, match="name must be"):
+        TiledMap(path)
 
 
 @pytest.mark.parametrize("compression", ["", "zlib", "gzip"])
@@ -523,7 +608,7 @@ def test_new_tiled_map_uses_its_own_tiles_and_physics_after_previous_map_is_remo
     stage.add(old)
     try:
         assert old.get_tile(row=4, column=0) == "1"
-        old.set_tile(row=4, column=0, tile=None)
+        old.set_cell(row=4, column=0, tile=None)
         stage.remove(old)
         new = TiledMap(path, x=-160, y=64).layers["Ground"]
         stage.add(new)

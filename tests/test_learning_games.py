@@ -204,8 +204,8 @@ def test_mario_ceiling_and_wall_stop_motion(load_game: Callable[[str], Stage]) -
     assert hero.body.velocity[1] <= 1
     # Extend the ledge into a pillar, so falling below it cannot bypass the wall.
     world = cast(TileMap, state(stage)["world"])
-    world.set_tile(row=9, column=12, tile="S")
-    world.set_tile(row=10, column=12, tile="S")
+    world.set_cell(row=9, column=12, tile="S")
+    world.set_cell(row=10, column=12, tile="S")
     hero.position = (-32, -108)
     hero.body.velocity = (0, 0)
     press(stage, Key.RIGHT)

@@ -136,14 +136,18 @@ def _contact_config(
     if not isinstance(target, TileMap):
         body = target.body
         return body._body_group, body._collides_with, target.contact_with
-    if not target.body_groups and not target.contact_with:
+    if not target.body_groups and not target.contact_with and not target.collides_with:
         return "terrain", None, {}
     from ._casts import _cell
 
     row, column = _cell(target, shape)
     key = target._cells[row][column]
     assert key is not None
-    return target.body_groups.get(key, "terrain"), None, target.contact_with.get(key, {})
+    return (
+        target.body_groups.get(key, "terrain"),
+        target.collides_with.get(key),
+        target.contact_with.get(key, {}),
+    )
 
 
 def _groups_allow(a: _ContactConfig, b: _ContactConfig) -> bool:

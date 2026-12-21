@@ -85,7 +85,7 @@ def hit(event: Event[Sprite, Collision]) -> None:
     # Tile hits name the exact row and column. None makes that cell empty.
     cell = event.data.cell
     if cell is not None:
-        world.set_tile(row=cell[0], column=cell[1], tile=None)
+        world.set_cell(row=cell[0], column=cell[1], tile=None)
     event.target.remove()
 
 

@@ -55,16 +55,16 @@ def paint(event: Event[Stage, Click]) -> None:
 
     row, column = cell
     if button is MouseButton.LEFT:
-        world.set_tile(row=row, column=column, tile=brush)
+        world.set_cell(row=row, column=column, tile=brush)
     elif button is MouseButton.RIGHT:
-        world.set_tile(row=row, column=column, tile="s")
+        world.set_cell(row=row, column=column, tile="s")
 
 
 @clear.on_click
 def clear_board(event: Event[Button, None]) -> None:
     for row in range(len(rows)):
         for column in range(len(rows[0])):
-            world.set_tile(row=row, column=column, tile="s")
+            world.set_cell(row=row, column=column, tile="s")
 
 
 if __name__ == "__main__":

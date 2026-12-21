@@ -424,11 +424,15 @@ def _terrain(
     *,
     cells: list[list[str | None]] | None = None,
     position: Point | None = None,
+    solid: frozenset[str] | None = None,
+    one_way: frozenset[str] | None = None,
 ) -> None:
     import pymunk
 
     rows = tilemap._cells if cells is None else cells
-    collidable = tilemap.solid | tilemap.one_way
+    solid_keys = tilemap.solid if solid is None else solid
+    one_way_keys = tilemap.one_way if one_way is None else one_way
+    collidable = solid_keys | one_way_keys
     count = sum(key in collidable for row in rows for key in row)
     count += sum(
         len(t.native.shapes)
@@ -446,13 +450,13 @@ def _terrain(
             if key not in collidable:
                 continue
             shape: pymunk.Shape
-            if key in tilemap.one_way:
+            if key in one_way_keys:
                 shape = pymunk.Segment(native, (col * w, -row * h), ((col + 1) * w, -row * h), 0)
                 shape.collision_type = _ONE_WAY
                 # Only actual neighbors suppress an internal seam; gaps keep their edges.
-                before = col - 1 if col and line[col - 1] in tilemap.one_way else col
+                before = col - 1 if col and line[col - 1] in one_way_keys else col
                 after = (
-                    col + 2 if col + 1 < len(line) and line[col + 1] in tilemap.one_way else col + 1
+                    col + 2 if col + 1 < len(line) and line[col + 1] in one_way_keys else col + 1
                 )
                 shape.set_neighbors((before * w, -row * h), (after * w, -row * h))
             else:

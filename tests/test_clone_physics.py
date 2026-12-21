@@ -302,7 +302,7 @@ def test_clones_use_the_existing_tile_terrain_and_follow_edits(physics: Stage) -
     ticks(physics, 90)
     assert source.body.grounded and clone.body.grounded
     assert source.body.touching(world) and clone.body.touching(world)
-    world.set_tile(row=0, column=4, tile=None)
+    world.set_cell(row=0, column=4, tile=None)
     ticks(physics, 30)
     assert source.body.grounded and not clone.body.grounded
     assert clone.y < source.y - 20

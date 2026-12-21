@@ -34,9 +34,9 @@ def test_horizontal_join_and_editable_physics_world() -> None:
     stage = Stage(physics=True)
     try:
         stage.add(result)
-        result.set_tile(row=0, column=3, tile=None)
+        result.set_cell(row=0, column=3, tile=None)
         assert right.get_tile(row=0, column=1) == "#"
-        left.set_tile(row=1, column=0, tile=None)
+        left.set_cell(row=1, column=0, tile=None)
         assert result.get_tile(row=1, column=0) == "#"
         assert result.solid == frozenset({"#"})
     finally:
@@ -80,7 +80,7 @@ def test_join_reuse_and_anchors_do_not_affect_tiles() -> None:
     result = a.join(b, direction="right").join(a, direction="right")
     assert result.cells == (("#", "#", "#"),)
     assert result.palette["#"] is source
-    a.set_tile(row=0, column=0, tile=None)
+    a.set_cell(row=0, column=0, tile=None)
     assert result.cells == (("#", "#", "#"),)
 
 
@@ -135,8 +135,8 @@ def test_extend_rows_down_and_right_reuses_map_configuration() -> None:
     assert lower.palette["#"] is tile and right.palette["#"] is tile
     assert lower.solid == right.solid == source.solid
     assert lower.position == right.position == source.position and lower.layer == right.layer == 3
-    lower.set_tile(row=0, column=0, tile=None)
-    source.set_tile(row=1, column=1, tile=None)
+    lower.set_cell(row=0, column=0, tile=None)
+    source.set_cell(row=1, column=1, tile=None)
     assert right.get_tile(row=1, column=1) == "#"
     assert lower.get_tile(row=1, column=1) == "#"
 

@@ -32,16 +32,14 @@ floor = TileMap(
     },
     tile_size=(40, 40),
     solid={"g", "i", "m", "t"},
-    body_groups={"g": "grass", "i": "ice", "m": "mud", "t": "trampoline"},
-    contact_with={
-        "g": {"*": Contact(friction=0.5)},
-        "i": {"*": Contact(friction=0)},
-        "m": {"*": Contact(drag=(450, 0))},
-        "t": {"*": Contact(bounce=0.9)},
-    },
     x=stage.world_bounds.left,
     y=-120,
 )
+# One rule for each kind of tile, applied wherever its letter appears.
+floor.update_tile("g", body_group="grass", contact_with={"*": Contact(friction=0.5)})
+floor.update_tile("i", body_group="ice", contact_with={"*": Contact(friction=0)})
+floor.update_tile("m", body_group="mud", contact_with={"*": Contact(drag=(450, 0))})
+floor.update_tile("t", body_group="trampoline", contact_with={"*": Contact(bounce=0.9)})
 stage.add(floor)
 
 ball = Sprite(

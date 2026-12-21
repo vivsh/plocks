@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Literal, cast
+from typing import TYPE_CHECKING, Literal, TypedDict, Unpack, cast
 
 if TYPE_CHECKING:
     from ._commands import Actor
@@ -17,13 +17,79 @@ from .geometry import Bounds, Point, _integer, _number, _point
 from .imaging import Image, ImageSource, _image
 
 type TileRows = Sequence[str] | Sequence[Sequence[str | None]]
+type _TileCollision = Literal["solid", "one_way", "passable"]
+type _TileFilters = Mapping[str, Iterable[str] | None]
+
+
+class _TileUpdate(TypedDict, total=False):
+    """Optional settings for a single tile-definition edit."""
+
+    collision: _TileCollision
+    body_group: str | None
+    contact_with: Mapping[str, Contact] | None
+    collides_with: Iterable[str] | None
+
+
+def _tile_physics(
+    palette: Mapping[str, Image],
+    solid: Iterable[str],
+    one_way: Iterable[str],
+    body_groups: Mapping[str, str] | None,
+    contact_with: Mapping[str, Mapping[str, Contact]] | None,
+    collides_with: _TileFilters | None,
+) -> tuple[
+    frozenset[str],
+    frozenset[str],
+    Mapping[str, str],
+    Mapping[str, Mapping[str, Contact]],
+    Mapping[str, frozenset[str]],
+]:
+    """Validate and snapshot the physical configuration before changing terrain."""
+    from ._combat import _groups
+
+    solid_keys, one_way_keys = frozenset(solid), frozenset(one_way)
+    if not solid_keys <= palette.keys():
+        raise KeyError("Every solid tile key must exist in the palette")
+    if not one_way_keys <= palette.keys():
+        raise KeyError("Every one-way tile key must exist in the palette")
+    if solid_keys & one_way_keys:
+        raise ValueError("A tile key cannot be both solid and one-way")
+    if body_groups is not None and not isinstance(body_groups, Mapping):
+        raise TypeError("body_groups must map tile keys to group names")
+    if contact_with is not None and not isinstance(contact_with, Mapping):
+        raise TypeError("contact_with must map tile keys to contact rules")
+    if collides_with is not None and not isinstance(collides_with, Mapping):
+        raise TypeError("collides_with must map tile keys to accepted group names")
+    groups = {} if body_groups is None else dict(body_groups)
+    contacts = {} if contact_with is None else dict(contact_with)
+    filters = {} if collides_with is None else dict(collides_with)
+    if not (groups.keys() | contacts.keys()) <= (solid_keys | one_way_keys):
+        raise KeyError("Body groups and contact rules require solid or one-way tile keys")
+    if not filters.keys() <= (solid_keys | one_way_keys):
+        raise KeyError("Collision filters require solid or one-way tile keys")
+    if any(not isinstance(rules, Mapping) for rules in contacts.values()):
+        raise TypeError("Tile contact rules must map group names to Contact definitions")
+    return (
+        solid_keys,
+        one_way_keys,
+        MappingProxyType({key: _named_group(group) for key, group in groups.items()}),
+        MappingProxyType({key: _contact_map(rules) for key, rules in contacts.items()}),
+        MappingProxyType(
+            {
+                key: accepted
+                for key, value in filters.items()
+                if (accepted := _groups(value)) is not None
+            }
+        ),
+    )
 
 
 class TileMap:
     """A rectangular character grid or explicit key matrix, placed by world top-left x/y.
 
     Cells select a shared image palette. Tile dimensions and palette stay fixed;
-    edit cells with set_tile or restore the original layout with reset_tiles.
+    edit cells with set_cell or restore the original layout with reset_tiles.
+    Use update_tile to change physical properties of all cells with a key.
     Solid cells participate in overlap queries and the stage's lazy physics world.
     one_way keys support landing from above, allowing jumps through from below.
     Solid and one-way keys must be disjoint. Nonphysical movement is never resolved
@@ -37,6 +103,7 @@ class TileMap:
         one_way: Keys for platforms that physical actors can jump through from below.
         body_groups: Group names by solid or one-way tile key; defaults to 'terrain'.
         contact_with: Contact rules by tile key and other body group ('*' matches all).
+        collides_with: Accepted body groups by tile key; missing keys or None accept all.
         empty: The empty-cell character for text rows; default is ".".
         x: World x coordinate of the map's top-left corner.
         y: World y coordinate of the map's top-left corner.
@@ -50,6 +117,7 @@ class TileMap:
     __slots__ = (
         "_body_groups",
         "_cells",
+        "_collides_with",
         "_contact_with",
         "_initial_cells",
         "_layer",
@@ -76,6 +144,7 @@ class TileMap:
         one_way: Iterable[str] = (),
         body_groups: Mapping[str, str] | None = None,
         contact_with: Mapping[str, Mapping[str, Contact]] | None = None,
+        collides_with: _TileFilters | None = None,
         empty: str = ".",
         x: float = 0,
         y: float = 0,
@@ -106,30 +175,13 @@ class TileMap:
         self._palette: Mapping[str, Image] = MappingProxyType(
             {key: _image(value) for key, value in palette.items()}
         )
-        self._solid = frozenset(solid)
-        if not self._solid <= self._palette.keys():
-            raise KeyError("Every solid tile key must exist in the palette")
-        self._one_way = frozenset(one_way)
-        if not self._one_way <= self._palette.keys():
-            raise KeyError("Every one-way tile key must exist in the palette")
-        if self._solid & self._one_way:
-            raise ValueError("A tile key cannot be both solid and one-way")
-        if body_groups is not None and not isinstance(body_groups, Mapping):
-            raise TypeError("body_groups must map tile keys to group names")
-        if contact_with is not None and not isinstance(contact_with, Mapping):
-            raise TypeError("contact_with must map tile keys to contact rules")
-        groups = {} if body_groups is None else dict(body_groups)
-        contacts = {} if contact_with is None else dict(contact_with)
-        if not (groups.keys() | contacts.keys()) <= (self._solid | self._one_way):
-            raise KeyError("Body groups and contact rules require solid or one-way tile keys")
-        self._body_groups: Mapping[str, str] = MappingProxyType(
-            {key: _named_group(group) for key, group in groups.items()}
-        )
-        if any(not isinstance(rules, Mapping) for rules in contacts.values()):
-            raise TypeError("Tile contact rules must map group names to Contact definitions")
-        self._contact_with: Mapping[str, Mapping[str, Contact]] = MappingProxyType(
-            {key: _contact_map(rules) for key, rules in contacts.items()}
-        )
+        (
+            self._solid,
+            self._one_way,
+            self._body_groups,
+            self._contact_with,
+            self._collides_with,
+        ) = _tile_physics(self._palette, solid, one_way, body_groups, contact_with, collides_with)
         cells = (
             [[None if key == empty else key for key in row] for row in cast(Sequence[str], rows)]
             if character_rows
@@ -237,8 +289,13 @@ class TileMap:
         return self._contact_with
 
     @property
+    def collides_with(self) -> Mapping[str, frozenset[str]]:
+        """Accepted body groups by physical tile key; absent keys accept all."""
+        return self._collides_with
+
+    @property
     def cells(self) -> tuple[tuple[str | None, ...], ...]:
-        """A snapshot for inspection; edit the authoritative grid through set_tile."""
+        """A snapshot for inspection; edit the authoritative grid through set_cell."""
         return tuple(tuple(row) for row in self._cells)
 
     @property
@@ -372,6 +429,8 @@ class TileMap:
                     key, "terrain"
                 ) or self.contact_with.get(key, {}) != other.contact_with.get(key, {}):
                     raise ValueError(f"Conflicting contact settings for tile key {key!r}")
+                if self.collides_with.get(key) != other.collides_with.get(key):
+                    raise ValueError(f"Conflicting collision filters for tile key {key!r}")
             else:
                 palette[key] = image
         rows = (
@@ -387,6 +446,7 @@ class TileMap:
             one_way=self.one_way | other.one_way,
             body_groups={**self.body_groups, **other.body_groups},
             contact_with={**self.contact_with, **other.contact_with},
+            collides_with={**self.collides_with, **other.collides_with},
             x=self.x,
             y=self.y,
             visible=self.visible,
@@ -428,6 +488,7 @@ class TileMap:
             one_way=self.one_way,
             body_groups=self.body_groups,
             contact_with=self.contact_with,
+            collides_with=self.collides_with,
             empty=empty,
         )
         return self.join(section, direction=direction)
@@ -437,7 +498,7 @@ class TileMap:
         self._check_cell(row, column)
         return self._cells[row][column]
 
-    def set_tile(self, *, row: int, column: int, tile: str | None) -> None:
+    def set_cell(self, *, row: int, column: int, tile: str | None) -> None:
         """Replace one cell. None clears it; unknown palette keys raise KeyError."""
         self._check_cell(row, column)
         if tile is not None and tile not in self.palette:
@@ -449,6 +510,102 @@ class TileMap:
             cells[row][column] = tile
             _terrain(self._stage._physics, self, cells=cells)
         self._cells[row][column] = tile
+
+    def update_tile(self, tile: str, **changes: Unpack[_TileUpdate]) -> None:
+        """Change physical properties of a palette key wherever it is used.
+
+        collision is "solid", "one_way" or "passable". Pass body_group,
+        contact_with (group to Contact rules), or collides_with (group names)
+        to change individual settings. Omitted settings stay unchanged. None
+        restores the default 'terrain' group, clears contact rules or allows all groups.
+        Supplied contact rules and accepted groups replace the previous values.
+        Passable tiles clear all physical settings. Existing cells and images
+        are preserved. Collision mode changes rebuild terrain before committing;
+        material and group changes wake existing bodies.
+        """
+        self._update_tiles((tile,), changes)
+
+    def _update_tiles(self, tiles: tuple[str, ...], changes: _TileUpdate) -> None:
+        unknown = changes.keys() - {"collision", "body_group", "contact_with", "collides_with"}
+        if unknown:
+            raise TypeError(f"Unknown tile settings: {', '.join(sorted(unknown))}")
+        for tile in tiles:
+            if tile not in self.palette:
+                raise KeyError(f"Unknown tile key: {tile}")
+        if "collision" in changes and changes["collision"] not in ("solid", "one_way", "passable"):
+            raise ValueError("collision must be 'solid', 'one_way' or 'passable'")
+
+        solid, one_way = set(self.solid), set(self.one_way)
+        if "collision" in changes:
+            solid.difference_update(tiles)
+            one_way.difference_update(tiles)
+            if changes["collision"] == "solid":
+                solid.update(tiles)
+            elif changes["collision"] == "one_way":
+                one_way.update(tiles)
+        groups = dict(self.body_groups)
+        contacts = dict(self.contact_with)
+        filters: dict[str, Iterable[str] | None] = dict(self.collides_with)
+        from ._combat import _groups
+
+        # One iterable may be shared by several imported flipped variants.
+        accepted = _groups(changes.get("collides_with"))
+        for tile in tiles:
+            if tile not in solid and tile not in one_way:
+                if (
+                    changes.get("body_group") is not None
+                    or changes.get("contact_with") is not None
+                    or changes.get("collides_with") is not None
+                ):
+                    raise ValueError("Physical settings require a solid or one-way tile")
+                groups.pop(tile, None)
+                contacts.pop(tile, None)
+                filters.pop(tile, None)
+                continue
+            if "body_group" in changes:
+                if changes["body_group"] is None:
+                    groups.pop(tile, None)
+                else:
+                    groups[tile] = changes["body_group"]
+            if "contact_with" in changes:
+                if changes["contact_with"] is None:
+                    contacts.pop(tile, None)
+                else:
+                    contacts[tile] = changes["contact_with"]
+            if "collides_with" in changes:
+                if accepted is None:
+                    filters.pop(tile, None)
+                else:
+                    filters[tile] = accepted
+
+        prospective = _tile_physics(self.palette, solid, one_way, groups, contacts, filters)
+        new_solid, new_one_way, _, _, _ = prospective
+        if (new_solid or new_one_way) and self.parallax != (1, 1):
+            raise ValueError("Solid maps and one-way maps require parallax (1, 1)")
+        if prospective == (
+            self.solid,
+            self.one_way,
+            self.body_groups,
+            self.contact_with,
+            self.collides_with,
+        ):
+            return
+        world = self._stage._physics if self._stage is not None else None
+        if world is not None and (new_solid != self.solid or new_one_way != self.one_way):
+            from ._physics import _terrain
+
+            _terrain(world, self, solid=new_solid, one_way=new_one_way)
+        (
+            self._solid,
+            self._one_way,
+            self._body_groups,
+            self._contact_with,
+            self._collides_with,
+        ) = prospective
+        if world is not None:
+            from ._combat import _wake
+
+            _wake(world)
 
     def reset_tiles(self) -> None:
         """Restore the original cell layout, whether attached or detached.

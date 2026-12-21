@@ -143,7 +143,7 @@ def test_one_way_direction_and_hit_snapshot() -> None:
         assert down.normal == pytest.approx((0, 1))
         up = stage.physics.raycast((0, -20), (0, 20))
         assert up is not None and up.cell == (0, 0)
-        grid.set_tile(row=0, column=0, tile=None)
+        grid.set_cell(row=0, column=0, tile=None)
         assert down.point == pytest.approx((0, 0)) and down.target is grid
         assert stage.physics.raycast((0, -20), (0, 20)) is None
     finally:
@@ -515,7 +515,7 @@ def test_tile_filter_once_visibility_and_cell_edits() -> None:
         assert hit is not None and hit.cell == (0, 0)
         assert calls == [grid]
         assert stage.physics.raycast((0, 0), (100, 0), ignore=(grid,)) is None
-        grid.set_tile(row=0, column=0, tile=None)
+        grid.set_cell(row=0, column=0, tile=None)
         next_hit = stage.physics.raycast((0, 0), (100, 0))
         assert next_hit is not None and next_hit.cell == (0, 1) and next_hit.distance == 60
         assert hit.cell == (0, 0) and hit.distance == 48

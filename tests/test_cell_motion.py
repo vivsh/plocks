@@ -111,7 +111,7 @@ def test_live_tile_edit_stops_before_obstacle(arena: tuple[Stage, TileMap], phys
     stage.add(actor)
     action = actor.move_cell(world, direction=90)
     tick(stage, 2)
-    world.set_tile(row=1, column=2, tile="#")
+    world.set_cell(row=1, column=2, tile="#")
     tick(stage, 20)
     assert action.cancelled
     assert actor.bounds.right <= 64 + 1e-6

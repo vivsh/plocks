@@ -116,9 +116,9 @@ def edit(event: Event[Stage, Click]) -> None:
     if cell is not None:
         row, column = cell
         if button == MouseButton.RIGHT:
-            world.set_tile(row=row, column=column, tile=None)
+            world.set_cell(row=row, column=column, tile=None)
         else:
-            world.set_tile(row=row, column=column, tile=selected)
+            world.set_cell(row=row, column=column, tile=selected)
 
 
 # update runs each game step. Multiplying by dt makes speed mean pixels per second.

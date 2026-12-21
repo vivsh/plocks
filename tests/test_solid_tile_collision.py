@@ -186,12 +186,12 @@ def test_tile_edit_opens_wall_and_restores_blocking() -> None:
             hero.body.walk(speed=-200)
             advance(stage, (stage._last_wall or 0) + 1 / stage.tick_rate)
         assert hero.x >= 49.85
-        wall.set_tile(row=0, column=0, tile=None)
+        wall.set_cell(row=0, column=0, tile=None)
         for _ in range(30):
             hero.body.walk(speed=-200)
             advance(stage, (stage._last_wall or 0) + 1 / stage.tick_rate)
         assert hero.x < -20
-        wall.set_tile(row=0, column=0, tile="#")
+        wall.set_cell(row=0, column=0, tile="#")
         for _ in range(30):
             hero.body.walk(speed=200)
             advance(stage, (stage._last_wall or 0) + 1 / stage.tick_rate)
@@ -238,10 +238,10 @@ def test_adaptive_steps_follow_actual_tile_edits() -> None:
     hero.body.velocity = (-1e8, 0)
     try:
         assert _substeps(stage.physics, 1 / stage.tick_rate, ()) == 4
-        wall.set_tile(row=0, column=0, tile="#")
+        wall.set_cell(row=0, column=0, tile="#")
         with pytest.raises(PhysicsError, match="1024 physics substeps"):
             _substeps(stage.physics, 1 / stage.tick_rate, ())
-        wall.set_tile(row=0, column=0, tile=None)
+        wall.set_cell(row=0, column=0, tile=None)
         assert _substeps(stage.physics, 1 / stage.tick_rate, ()) == 4
     finally:
         close(stage)

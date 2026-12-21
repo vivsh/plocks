@@ -97,7 +97,7 @@ def edit_ground(event: Event[Stage, GamepadPress]) -> None:
     # Imported cells can be edited just like a hand-made tile map.
     ground = level.layers["Ground"]
     tile = None if ground.get_tile(row=4, column=5) else "1"
-    ground.set_tile(row=4, column=5, tile=tile)
+    ground.set_cell(row=4, column=5, tile=tile)
 
 
 if __name__ == "__main__":

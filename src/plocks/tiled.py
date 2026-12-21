@@ -5,12 +5,13 @@ from __future__ import annotations
 from collections.abc import Mapping
 from pathlib import Path
 from types import MappingProxyType
+from typing import Unpack
 
 from ._asset_files import _asset_path
-from ._tiled import _load_map
+from ._tiled import _GID_MASK, _load_map
 from .errors import AssetError
 from .geometry import Bounds, Color, Point, _integer, _number
-from .tiling import TileMap
+from .tiling import TileMap, _TileUpdate
 
 
 def _marker[T](markers: Mapping[str, T], name: str) -> T:
@@ -33,7 +34,7 @@ class TiledMap:
     Unsupported export features raise AssetError instead of changing the artwork.
     """
 
-    __slots__ = ("_background", "_layers", "_points", "_regions")
+    __slots__ = ("_background", "_layers", "_points", "_regions", "_tile_names")
 
     def __init__(
         self,
@@ -50,12 +51,13 @@ class TiledMap:
             layer = _integer(layer, "layer")
         try:
             with _asset_path(path, "assets/maps", ".tmj", map) as source:
-                layers, points, regions, background = _load_map(
+                layers, points, regions, background, tile_names = _load_map(
                     source, x, y, layer, root=path if path.is_dir() else None
                 )
             self._layers: Mapping[str, TileMap] = MappingProxyType(layers)
             self._points: Mapping[str, Point] = MappingProxyType(points)
             self._regions: Mapping[str, Bounds] = MappingProxyType(regions)
+            self._tile_names: Mapping[str, str] = MappingProxyType(tile_names)
             self._background = background
         except (AssetError, ValueError, TypeError, KeyError) as error:
             raise AssetError(f"Cannot import Tiled map {path}: {error}") from error
@@ -74,6 +76,40 @@ class TiledMap:
     def regions(self) -> Mapping[str, Bounds]:
         """Named authored rectangles in world coordinates, not automatic colliders."""
         return self._regions
+
+    @property
+    def tile_names(self) -> Mapping[str, str]:
+        """Authored names by palette key, including imported flipped variants."""
+        return self._tile_names
+
+    def tile_keys(self, name: str) -> tuple[str, ...]:
+        """Return every untransformed palette key with the exact authored name."""
+        return tuple(
+            key
+            for key, value in self._tile_names.items()
+            if value == name and int(key) <= _GID_MASK
+        )
+
+    def tile_key(self, name: str) -> str:
+        """Resolve an exact tile name to its unique base key, or raise KeyError."""
+        keys = self.tile_keys(name)
+        if len(keys) == 1:
+            return keys[0]
+        if keys:
+            raise KeyError(f"Multiple tiles named {name!r}: {', '.join(keys)}")
+        raise KeyError(f"No tile named {name!r}")
+
+    def update_tile(self, name: str, *, layer: str, **changes: Unpack[_TileUpdate]) -> None:
+        """Update a uniquely named tile and its flipped variants in one layer.
+
+        Select a layer explicitly so decorative and physical layers remain
+        independent. Use TileMap.update_tile with a palette key for unnamed
+        or ambiguous tile names. Settings match TileMap.update_tile.
+        """
+        tilemap = self.layers[layer]
+        base = self.tile_key(name)
+        keys = tuple(key for key in tilemap.palette if str(int(key) & _GID_MASK) == base)
+        tilemap._update_tiles(keys, changes)
 
     def point(self, name: str) -> Point:
         """Find an imported world position by qualified or unique short name."""

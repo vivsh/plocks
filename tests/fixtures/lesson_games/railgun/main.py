@@ -96,7 +96,7 @@ def fire(event: Event[Sprite, GamepadPress]) -> None:
         end = hit.point
         if hit.target is cover and hit.cell is not None:
             row, column = hit.cell
-            cover.set_tile(row=row, column=column, tile=None)
+            cover.set_cell(row=row, column=column, tile=None)
             status.text = "Brick blasted!"
         elif isinstance(hit.target, Sprite) and hit.target in targets:
             hit.target.remove()
@@ -167,7 +167,7 @@ def reset(event: Event[Stage, GamepadPress]) -> None:
             stage.add(target)
     for row in (0, 1):
         for column in (0, 7, 14):
-            cover.set_tile(row=row, column=column, tile="#")
+            cover.set_cell(row=row, column=column, tile="#")
     hero.position = (-280, -122)
     hero.direction = 90
     hero.body.velocity = (0, 0)

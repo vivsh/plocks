@@ -16,7 +16,7 @@ plocks run frog_hop
 | [Sky Post](sky_mail.py) | Change what the bird says at the mailbox |
 | [Orchard Orders](orchard.py) | Swap a picture or choose how many orders to fill |
 | [Tile Studio](mural.py) | Change the letters in the map to paint a new pond |
-| [Moss Maze](maze_quest.py) | Move a lantern to another row and column |
+| [Moss Maze](maze_quest.py) | Move a lantern or change which tile blocks the path |
 
 ## Try a bigger game
 

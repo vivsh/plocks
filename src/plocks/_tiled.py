@@ -19,6 +19,8 @@ from .geometry import Bounds, Color, Point
 from .imaging import Image, ImageGrid
 from .tiling import TileMap
 
+_GID_MASK = 0x0FFFFFFF
+
 
 def _boolean_property(properties: object, name: str) -> bool | None:
     result = None
@@ -47,10 +49,11 @@ def _collision_mode(properties: object) -> _CollisionMode | None:
 
 def _tilesets(
     path: AssetPath, definitions: list[object], size: tuple[int, int], *, root: Path | None = None
-) -> tuple[dict[str, Image], dict[int, _CollisionMode], dict[int, str]]:
+) -> tuple[dict[str, Image], dict[int, _CollisionMode], dict[int, str], dict[str, str]]:
     palette: dict[str, Image] = {}
     overrides: dict[int, _CollisionMode] = {}
     groups: dict[int, str] = {}
+    names: dict[str, str] = {}
     for raw in definitions:
         item = _object(raw, "tileset")
         first = _int(item.get("firstgid"), "firstgid", 1)
@@ -91,7 +94,7 @@ def _tilesets(
                 or count > sheet.rows * sheet.columns
             ):
                 raise AssetError("Tileset counts do not match its atlas grid")
-            if first + count > 0x10000000:
+            if first + count - 1 > _GID_MASK:
                 raise AssetError("Tile IDs overlap reserved transform flags")
             for index in range(count):
                 key = str(first + index)
@@ -115,16 +118,24 @@ def _tilesets(
                     overrides[first + index] = value
                 from .contacts import _named_group
 
+                gid = first + index
+                seen: set[str] = set()
                 for raw_property in _array(properties, "tile properties"):
                     prop = _object(raw_property, "property")
-                    if prop.get("name") == "body_group":
-                        gid = first + index
-                        if gid in groups or prop.get("type") != "string":
-                            raise AssetError("body_group must be a unique string property")
-                        groups[gid] = _named_group(_text(prop.get("value"), "body_group"))
+                    field = prop.get("name")
+                    if not isinstance(field, str) or field not in ("body_group", "name"):
+                        continue
+                    if field in seen or prop.get("type") != "string":
+                        raise AssetError(f"{field} must be a unique string property")
+                    seen.add(field)
+                    text_value = _text(prop.get("value"), field)
+                    if field == "body_group":
+                        groups[gid] = _named_group(text_value)
+                    else:
+                        names[str(gid)] = text_value
         except (AssetError, ValueError, TypeError) as error:
             raise AssetError(f"Tileset {source}: {error}") from error
-    return palette, overrides, groups
+    return palette, overrides, groups, names
 
 
 def _visual(item: dict[str, object]) -> None:
@@ -230,7 +241,7 @@ def _variant(
         return base[key]
     if key in variants:
         return variants[key]
-    original = str(gid & 0x0FFFFFFF)
+    original = str(gid & _GID_MASK)
     if original not in base:
         raise AssetError(f"Unknown GID {gid} (base {original})")
     image = base[original].to_pillow()
@@ -281,7 +292,7 @@ def _tile_layer(
     one_way: set[str] = set()
     if not decorative:
         for key in palette:
-            mode = overrides.get(int(key) & 0x0FFFFFFF, default)
+            mode = overrides.get(int(key) & _GID_MASK, default)
             if mode == "solid":
                 solid.add(key)
             elif mode == "one_way":
@@ -297,9 +308,9 @@ def _tile_layer(
         solid=solid,
         one_way=one_way,
         body_groups={
-            key: groups[int(key) & 0x0FFFFFFF]
+            key: groups[int(key) & _GID_MASK]
             for key in solid | one_way
-            if int(key) & 0x0FFFFFFF in groups
+            if int(key) & _GID_MASK in groups
         },
         x=position[0],
         y=position[1],
@@ -361,7 +372,7 @@ def _color(value: object) -> Color:
 
 def _load_map(
     source: AssetPath, x: float, y: float, layer: int | None, *, root: Path | None = None
-) -> tuple[dict[str, TileMap], dict[str, Point], dict[str, Bounds], Color | None]:
+) -> tuple[dict[str, TileMap], dict[str, Point], dict[str, Bounds], Color | None, dict[str, str]]:
     """Read and normalize one map, using the selected source for all references."""
     data = _document(source)
     if (
@@ -378,7 +389,7 @@ def _load_map(
         _int(data.get("tilewidth"), "tilewidth", 1),
         _int(data.get("tileheight"), "tileheight", 1),
     )
-    palette, overrides, groups = _tilesets(
+    palette, overrides, groups, names = _tilesets(
         source, _array(data.get("tilesets"), "tilesets"), size, root=root
     )
     layers: dict[str, TileMap] = {}
@@ -423,5 +434,9 @@ def _load_map(
             raise AssetError(f"Layer {name}: {error}") from error
     if not layers:
         raise AssetError("At least one tile layer is required")
+    for key in variants:
+        original = str(int(key) & _GID_MASK)
+        if original in names:
+            names[key] = names[original]
     background = _color(data["backgroundcolor"]) if "backgroundcolor" in data else None
-    return layers, points, regions, background
+    return layers, points, regions, background, names

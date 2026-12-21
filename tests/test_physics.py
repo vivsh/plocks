@@ -161,10 +161,10 @@ def test_terrain_edit_move_and_failed_edit_preserves_cells() -> None:
     stage.add(world)
     try:
         with pytest.raises(PhysicsError, match="4096"):
-            world.set_tile(row=0, column=4096, tile="#")
+            world.set_cell(row=0, column=4096, tile="#")
         assert world.get_tile(row=0, column=4096) is None
-        world.set_tile(row=0, column=0, tile=None)
-        world.set_tile(row=0, column=4096, tile="#")
+        world.set_cell(row=0, column=0, tile=None)
+        world.set_cell(row=0, column=4096, tile="#")
         world.position = (10, 30)
         terrain = stage.physics._terrain[0]
         assert terrain.native is not None and tuple(terrain.native.position) == (10, 30)
@@ -181,9 +181,9 @@ def test_reset_tiles_rebuilds_attached_terrain_from_original_cells() -> None:
     world = TileMap(["#P."], {"#": tile, "P": tile}, tile_size=(8, 8), solid={"#"}, one_way={"P"})
     stage.add(world)
     try:
-        world.set_tile(row=0, column=0, tile=None)
-        world.set_tile(row=0, column=1, tile=None)
-        world.set_tile(row=0, column=2, tile="#")
+        world.set_cell(row=0, column=0, tile=None)
+        world.set_cell(row=0, column=1, tile=None)
+        world.set_cell(row=0, column=2, tile="#")
         world.position = (10, 30)
         world.reset_tiles()
         assert world.cells == (("#", "P", None),)
@@ -203,7 +203,7 @@ def test_reset_tiles_keeps_edited_cells_and_terrain_when_budget_rejects_rebuild(
     filler = TileMap(["#" * 4095], {"#": tile}, tile_size=(8, 8), solid={"#"}, x=100)
     stage.add(world)
     try:
-        world.set_tile(row=0, column=0, tile=None)
+        world.set_cell(row=0, column=0, tile=None)
         stage.add(filler)
         with pytest.raises(PhysicsError, match="4096"):
             world.reset_tiles()

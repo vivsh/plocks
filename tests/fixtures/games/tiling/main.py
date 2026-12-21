@@ -57,12 +57,12 @@ def main() -> None:
             return
         row, column = cell
         if button is MouseButton.RIGHT:
-            world.set_tile(row=row, column=column, tile=None)
+            world.set_cell(row=row, column=column, tile=None)
         elif button is MouseButton.LEFT:
             tiles = (None, "G", "D", "S")
             current = world.get_tile(row=row, column=column)
             next_tile = tiles[(tiles.index(current) + 1) % len(tiles)]
-            world.set_tile(row=row, column=column, tile=next_tile)
+            world.set_cell(row=row, column=column, tile=next_tile)
 
     @stage.on_draw
     def instructions(canvas: Canvas) -> None:

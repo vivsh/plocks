@@ -76,6 +76,43 @@ for tiles in next_level.layers.values():
 Removing a tile map also removes its solid physics tiles. Other stage objects
 and callbacks stay in place.
 
+If your map was exported from SpriteShed with named tiles, you can place one
+by its name. For example, a tile named `Grass` can be placed with:
+
+```python
+level.layers["Ground"].set_cell(row=0, column=0, tile=level.tile_key("Grass"))
+```
+
+Use `level.tile_names` to see the names of existing tile keys. If several tiles
+have the same name, `level.tile_keys("Grass")` lists their keys so you can
+choose one.
+
+## Change a tile's properties
+
+A cell is a spot in your map. A tile is a reusable picture with rules.
+Use `set_cell()` to change one spot, and `update_tile()` to change the rules
+for every cell using that tile.
+
+```python
+from plocks import Contact
+
+level.update_tile("Grass", layer="Ground", collision="solid")
+level.update_tile(
+    "Ice",
+    layer="Ground",
+    collision="solid",
+    contact_with={"*": Contact(friction=0)},
+)
+```
+
+Choose "solid", "one_way" (jump through from below), or "passable".
+Give a tile a `body_group` and use `collides_with` to choose which groups
+it can collide with. Omitted settings stay the same. Use None to clear a
+contact rule or collision filter. A passable tile clears its physical settings.
+These filters apply to physical collision and body casts; solid tiles still
+block ordinary grid pathfinding. You can also change a handmade TileMap with
+`world.update_tile("g", collision="solid")`.
+
 To restart a level with its original tiles, call `reset_tiles()` on each layer.
 You can do this while the level is on the stage or before you add it back.
 Removing and re-adding a layer without calling `reset_tiles()` keeps its edits.

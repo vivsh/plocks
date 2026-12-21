@@ -143,7 +143,7 @@ def main() -> None:
         if cell is not None:
             row, column = cell
             tile = None if world.get_tile(row=row, column=column) else "#"
-            world.set_tile(row=row, column=column, tile=tile)
+            world.set_cell(row=row, column=column, tile=tile)
             stage.broadcast(cell_edited, 1)
             stage.play(tone, volume=0.2)
 

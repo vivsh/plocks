@@ -297,11 +297,11 @@ def test_tile_edits_and_movement_retire_old_contact_resources(scene: Stage) -> N
     ticks(scene, 60)
     assert hero.body.grounded
     previous = scene.physics._terrain[0]
-    world.set_tile(row=0, column=2, tile=None)
+    world.set_cell(row=0, column=2, tile=None)
     assert previous.native is None and not hero.body.grounded
     ticks(scene, 20)
     assert hero.y < -20
-    world.set_tile(row=0, column=2, tile="P")
+    world.set_cell(row=0, column=2, tile="P")
     world.position = (world.x, 50)
     hero.position = (0, 100)
     hero.body.velocity = (0, 0)
@@ -385,11 +385,11 @@ def test_physical_tile_limit_counts_one_way_cells_and_preserves_failed_edits(sce
     scene.add(world)
     native = scene.physics._terrain[0].native
     with pytest.raises(PhysicsError, match="4096"):
-        world.set_tile(row=0, column=4096, tile="P")
+        world.set_cell(row=0, column=4096, tile="P")
     assert world.get_tile(row=0, column=4096) is None
     assert scene.physics._terrain[0].native is native
-    world.set_tile(row=0, column=0, tile=None)
-    world.set_tile(row=0, column=4096, tile="P")
+    world.set_cell(row=0, column=0, tile=None)
+    world.set_cell(row=0, column=4096, tile="P")
     assert world.get_tile(row=0, column=4096) == "P"
 
 
@@ -564,8 +564,8 @@ def test_seam_neighbors_preserve_real_gaps_after_editing(scene: Stage) -> None:
     hero.y = 14
     ticks(scene, 30)
     assert hero.body.grounded
-    world.set_tile(row=0, column=2, tile=None)
-    world.set_tile(row=0, column=3, tile=None)
+    world.set_cell(row=0, column=2, tile=None)
+    world.set_cell(row=0, column=3, tile=None)
     ticks(scene, 30)
     assert hero.y < -50 and not hero.body.grounded
 

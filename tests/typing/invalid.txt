@@ -427,3 +427,10 @@ pack.image("knight", frame=1.5)  # error
 pack.map(layer="back")  # error
 pack.map().point(1)  # error
 stage.add(pack)  # error
+
+grid = TileMap(["#"], {"#": hero.image}, tile_size=(32, 32))
+grid.update_tile("#", collision="bouncy")  # error
+grid.update_tile("#", contact_with={"player": 1})  # error
+grid.update_tile("#", collides_with=42)  # error
+grid.set_cell(row=0, column=0, tile=1)  # error
+pack.map().update_tile("Grass", layer=42, collision="solid")  # error

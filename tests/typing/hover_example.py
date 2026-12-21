@@ -50,10 +50,23 @@ def main() -> None:
     assert_type(art.sheet().shape, Box | Circle | None)
     level = art.map()
     assert_type(level, TiledMap)
+    level.update_tile("Grass", layer="Ground", collision="one_way", collides_with=None)
     assert_type(level.point("player_start"), tuple[float, float])
     stage.add(level, Sprite(art.image()))
     stage.remove(level)
     section = TileMap(["#"], {"#": "ground.png"}, tile_size=(32, 32))
+    section.set_cell(row=0, column=0, tile="#")
+    assert_type(
+        section.update_tile(
+            "#",
+            collision="solid",
+            body_group="floor",
+            contact_with={"*": Contact(friction=0.5)},
+            collides_with="player",
+        ),
+        None,
+    )
+    assert_type(section.collides_with["#"], frozenset[str])
     assert_type(section.join(section, direction="right"), TileMap)
     assert_type(section.extend(["#"]), TileMap)
     assert_type(section.extend(["#"], direction="right"), TileMap)
@@ -442,6 +455,7 @@ def clone_example() -> None:
     assert_type(art.sheet().shape, Box | Circle | None)
     level = art.map()
     assert_type(level, TiledMap)
+    level.update_tile("Grass", layer="Ground", collision="one_way", collides_with=None)
     assert_type(level.point("player_start"), tuple[float, float])
     stage.add(level, Sprite(art.image()))
     stage.remove(level)
@@ -513,6 +527,7 @@ def gameplay_foundations() -> None:
     assert_type(art.sheet().shape, Box | Circle | None)
     level = art.map()
     assert_type(level, TiledMap)
+    level.update_tile("Grass", layer="Ground", collision="one_way", collides_with=None)
     assert_type(level.point("player_start"), tuple[float, float])
     stage.add(level, Sprite(art.image()))
     stage.remove(level)

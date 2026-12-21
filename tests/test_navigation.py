@@ -66,7 +66,7 @@ def test_budget_failure_is_distinct_from_unreachable_and_invalid_points() -> Non
 def test_footprint_clearance_and_map_edits_are_sampled_per_query() -> None:
     """A large actor cannot use a narrow passage; editing cells invalidates no cache."""
     world = grid([".....", "#####", "....."])
-    world.set_tile(row=1, column=2, tile=None)
+    world.set_cell(row=1, column=2, tile=None)
     start = world.cell_center(row=0, column=2)
     goal = world.cell_center(row=2, column=2)
     actor = Sprite(IMAGE)
@@ -75,7 +75,7 @@ def test_footprint_clearance_and_map_edits_are_sampled_per_query() -> None:
     assert path is not None
     actor.scale = 100
     assert world.find_path(start=start, goal=goal, actor=actor) is None
-    world.set_tile(row=1, column=2, tile="#")
+    world.set_cell(row=1, column=2, tile="#")
     assert world.find_path(start=start, goal=goal) is None
     assert path[0] == start and path[-1] == goal
 
