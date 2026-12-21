@@ -5,6 +5,9 @@
 Make a character in **Pixelorama**. Build its world in **Tiled**.
 Then let Plocks put them on screen!
 
+You can also [draw sprites and tile maps in SpriteShed](spriteshed.md) and
+load its game artwork ZIP directly in Plocks.
+
 ## Get ready
 
 Ask a grown-up to help set up Plocks, **Pixelorama 1.2.2**, and **Tiled 1.12.2**.
@@ -38,6 +41,7 @@ python main.py
 
 | Activity | What you will make |
 | --- | --- |
+| [Draw a game in SpriteShed](spriteshed.md) | Sprites, named animations and a map in one ZIP |
 | [Make a ball or block](shapes.md) | Shapes without image files |
 | [Choose pictures and anchors](images.md) | Named pictures, grids and where feet go |
 | [Make a character wiggle](pixelorama.md) | Drawings that take turns, like a flipbook |

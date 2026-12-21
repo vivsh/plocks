@@ -30,6 +30,7 @@ from .scripts import Script, _message_arguments, _snapshot
 from .sprites import Sprite
 from .state import _new_state, _State_co
 from .theme import _DEFAULT_THEME, AlertLevel, UITheme
+from .tiled import TiledMap
 from .tiling import TiledBackground, TileMap
 from .ui import Button, Label, Panel, ProgressBar
 
@@ -48,6 +49,19 @@ type _InputEvent = tuple[Point, MouseButton] | GamepadPress | GamepadRelease | _
 type _StageObject = (
     Sprite | Puppet | TileMap | TiledBackground | Button | Label | ProgressBar | Panel
 )
+
+
+def _expand_members(*objects: _StageObject | TiledMap) -> tuple[_StageObject, ...]:
+    return tuple(
+        member
+        for obj in objects
+        for member in (obj.layers.values() if isinstance(obj, TiledMap) else (obj,))
+    )
+
+
+def _unique_members(members: tuple[_StageObject, ...]) -> None:
+    if len({id(member) for member in members}) != len(members):
+        raise ValueError("A stage object appears more than once in the batch")
 
 
 class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports Python 3.12
@@ -454,12 +468,36 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
         """A membership snapshot. Change membership with add/remove/clear."""
         return tuple(self._members)
 
-    def add(self, obj: _StageObject) -> None:
-        """Add an object once; clone() already adds its copy automatically.
+    def add(self, obj: _StageObject | TiledMap, *objects: _StageObject | TiledMap) -> None:
+        """Attach objects or every layer of an imported map in order.
 
-        Re-adding an existing member raises ValueError. A removed object can be
-        added again; an actor still attached to another stage raises StageError.
+        A batch validates membership before adding. If an acquisition fails,
+        earlier successful additions remain attached. clone() already attaches copies.
         """
+        if not objects and not isinstance(obj, TiledMap):
+            self._add_one(obj)
+            return
+        members = _expand_members(obj, *objects)
+        _unique_members(members)
+        for member in members:
+            self._validate_add(member)
+        limit = self.max_clones
+        if limit is not None:
+            clones = sum(
+                isinstance(member, (Sprite, Puppet)) and member.is_clone for member in members
+            )
+            if self.clone_count + clones > limit:
+                raise StageError(f"Cannot add clone: stage limit of {limit} reached")
+        for index, member in enumerate(members):
+            try:
+                self._add_one(member)
+            except BaseException as error:
+                error.add_note(
+                    f"Stage.add failed at member {index + 1}; {index} earlier members added"
+                )
+                raise
+
+    def _validate_add(self, obj: _StageObject) -> None:
         _open(self)
         if obj in self._members:
             if isinstance(obj, (Sprite, Puppet)) and obj.is_clone:
@@ -479,6 +517,15 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
                 from ._cloning import _check_quota
 
                 _check_quota(self)
+        if isinstance(obj, (Button, Label, ProgressBar, Panel)):
+            if isinstance(obj, (Button, Label, ProgressBar)) and obj._panel is not None:
+                raise StageError("Add the containing panel instead of its child")
+            if obj._stage is not None:
+                raise StageError("A UI control belongs to at most one stage")
+
+    def _add_one(self, obj: _StageObject) -> None:
+        self._validate_add(obj)
+        if isinstance(obj, (Sprite, Puppet, TileMap)):
             if isinstance(obj, (Sprite, Puppet)):
                 _attach_actor(self, obj)
             else:
@@ -488,22 +535,35 @@ class Stage(Generic[_State_co]):  # noqa: UP046 -- default state type supports P
                     _terrain(self._physics, obj)
                 obj._stage = self
         if isinstance(obj, (Button, Label, ProgressBar, Panel)):
-            if isinstance(obj, (Button, Label, ProgressBar)) and obj._panel is not None:
-                raise StageError("Add the containing panel instead of its child")
-            if obj._stage is not None:
-                raise StageError("A UI control belongs to at most one stage")
             obj._stage = self
             if isinstance(obj, Panel):
                 for child in obj._children:
                     child._stage = self
         self._members.append(obj)
 
-    def remove(self, obj: _StageObject) -> None:
-        """Detach an object and cancel its work; nonmembers raise ValueError.
+    def remove(self, obj: _StageObject | TiledMap, *objects: _StageObject | TiledMap) -> None:
+        """Detach objects or all layers of a map; nonmembers raise ValueError.
 
-        Removing a clone also retires its event registrations and pending clone
-        start. Ordinary actors retain registrations for a possible re-addition.
+        A batch validates membership first. On later failure, the completed
+        prefix remains removed. Ordinary actors retain registrations for re-add.
         """
+        if not objects and not isinstance(obj, TiledMap):
+            self._remove_one(obj)
+            return
+        members = _expand_members(obj, *objects)
+        _unique_members(members)
+        if any(member not in self._members for member in members):
+            raise ValueError("This object is not in the stage")
+        for index, member in enumerate(members):
+            try:
+                self._remove_one(member)
+            except BaseException as error:
+                error.add_note(
+                    f"Stage.remove failed at member {index + 1}; {index} earlier members removed"
+                )
+                raise
+
+    def _remove_one(self, obj: _StageObject) -> None:
         if obj not in self._members:
             raise ValueError("This object is not in the stage")
         ends = tuple(h for h in self._clone_end_handlers if h.actor is obj)

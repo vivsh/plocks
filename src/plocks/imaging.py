@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Generator, Iterable
+from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import overload
+from typing import IO, overload
 
 import pygame
 from PIL import Image as PillowImage
@@ -47,6 +48,14 @@ def _anchor(value: Anchor | Point | None, width: int, height: int) -> Point:
     return _point(value, "anchor")
 
 
+@contextmanager
+def _open_image(source: str | Path | IO[bytes], name: str) -> Generator[PillowImage.Image]:
+    with PillowImage.open(source) as image:
+        if image.format not in {"PNG", "JPEG", "WEBP"}:
+            raise AssetError(f"Use PNG, JPEG, or WebP for {name}")
+        yield image
+
+
 @dataclass(frozen=True, init=False, eq=False)
 class Image:
     """Owned RGBA pixels and an image-coordinate rotation/placement anchor.
@@ -76,9 +85,7 @@ class Image:
             if isinstance(source, PillowImage.Image):
                 rgba = source.convert("RGBA")
             else:
-                with PillowImage.open(source) as image:
-                    if image.format not in {"PNG", "JPEG", "WEBP"}:
-                        raise AssetError(f"Use PNG, JPEG, or WebP for {source}")
+                with _open_image(source, str(source)) as image:
                     rgba = image.convert("RGBA")
             if rgba.width == 0 or rgba.height == 0:
                 raise AssetError("An image must contain at least one pixel")

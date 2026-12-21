@@ -5,6 +5,8 @@ from __future__ import annotations
 from ._commands import Actor as Actor
 from ._scripts import WhenBusy as WhenBusy
 from .actions import Action as Action
+from .animation_sheet import AnimationSheet as AnimationSheet
+from .art_pack import ArtPack as ArtPack
 from .audio import Sound as Sound
 from .audio import Voice as Voice
 from .callbacks import ActorCallback as ActorCallback
@@ -98,6 +100,8 @@ __all__ = (
     "ActorUpdateCallback",
     "AlertLevel",
     "Anchor",
+    "AnimationSheet",
+    "ArtPack",
     "AssetError",
     "AudioError",
     "Body",

@@ -7,12 +7,12 @@ import binascii
 import struct
 import zlib
 from collections.abc import Iterator, Mapping
-from pathlib import Path, PureWindowsPath
-from typing import cast
-from urllib.parse import urlsplit
+from pathlib import Path
+from typing import Literal, cast
 
 from PIL import Image as PillowImage
 
+from ._asset_files import AssetPath, _asset_image, _reference
 from ._asset_json import _array, _bool, _document, _float, _int, _object, _text
 from .errors import AssetError
 from .geometry import Bounds, Color, Point
@@ -20,41 +20,36 @@ from .imaging import Image, ImageGrid
 from .tiling import TileMap
 
 
-def _reference(source: Path, text: str, *, root: Path | None = None) -> Path:
-    """Resolve relative export references; an optional build root enforces containment."""
-    target = Path(_text(text, "asset reference"))
-    if target.is_absolute() or PureWindowsPath(text).drive or urlsplit(text).scheme or "\\" in text:
-        raise AssetError(f"{source}: use a relative local asset reference: {text!r}")
-    current = source.parent.resolve()
-    for part in target.parts:
-        current = current / part
-        if current.is_symlink() or current.is_junction():
-            raise AssetError(f"{source}: selected symlinks/junctions are not portable: {text}")
-    resolved = current.resolve()
-    if root is not None and not resolved.is_relative_to(root.resolve()):
-        raise AssetError(f"{source}: asset reference escapes the project: {text}")
-    if not resolved.is_file():
-        raise AssetError(f"{source}: missing referenced asset {text}")
-    return resolved
-
-
-def _solid(properties: object) -> bool | None:
+def _boolean_property(properties: object, name: str) -> bool | None:
     result = None
     found = False
     for raw in _array(properties, "properties"):
         item = _object(raw, "property")
-        if item.get("name") == "solid":
+        if item.get("name") == name:
             if found or item.get("type") != "bool":
-                raise AssetError("solid must be a unique Boolean property")
-            found, result = True, _bool(item.get("value"), "solid")
+                raise AssetError(f"{name} must be a unique Boolean property")
+            found, result = True, _bool(item.get("value"), name)
     return result
 
 
+type _CollisionMode = Literal["solid", "one_way", "passable"]
+
+
+def _collision_mode(properties: object) -> _CollisionMode | None:
+    solid = _boolean_property(properties, "solid")
+    one_way = _boolean_property(properties, "one_way")
+    if solid and one_way:
+        raise AssetError("A tile or layer cannot be both solid and one-way")
+    if solid is None and one_way is None:
+        return None
+    return "solid" if solid else "one_way" if one_way else "passable"
+
+
 def _tilesets(
-    path: Path, definitions: list[object], size: tuple[int, int]
-) -> tuple[dict[str, Image], dict[int, bool], dict[int, str]]:
+    path: AssetPath, definitions: list[object], size: tuple[int, int], *, root: Path | None = None
+) -> tuple[dict[str, Image], dict[int, _CollisionMode], dict[int, str]]:
     palette: dict[str, Image] = {}
-    overrides: dict[int, bool] = {}
+    overrides: dict[int, _CollisionMode] = {}
     groups: dict[int, str] = {}
     for raw in definitions:
         item = _object(raw, "tileset")
@@ -62,7 +57,7 @@ def _tilesets(
         source = (
             path
             if "source" not in item
-            else _reference(path, _text(item["source"], "tileset source"))
+            else _reference(path, _text(item["source"], "tileset source"), root=root)
         )
         if source.suffix.lower() in {".tsx", ".tmx"}:
             raise AssetError(f"{source}: export the tileset as JSON (.tsj)")
@@ -79,13 +74,17 @@ def _tilesets(
             ):
                 raise AssetError("Tile offsets are not supported")
             image = _reference(
-                source, _text(data.get("image"), "atlas image (image collections are unsupported)")
+                source,
+                _text(data.get("image"), "atlas image (image collections are unsupported)"),
+                root=root,
             )
             margin, gap = (
                 _int(data.get("margin", 0), "margin"),
                 _int(data.get("spacing", 0), "spacing"),
             )
-            sheet = ImageGrid(image, frame_size=size, margin=(margin, margin), spacing=(gap, gap))
+            sheet = ImageGrid(
+                _asset_image(image), frame_size=size, margin=(margin, margin), spacing=(gap, gap)
+            )
             count = _int(data.get("tilecount"), "tilecount", 1)
             if (
                 _int(data.get("columns"), "columns", 1) != sheet.columns
@@ -111,7 +110,7 @@ def _tilesets(
                         "Animated tiles, per-tile images and tile collision shapes are unsupported; use Boolean solid"
                     )
                 properties = tile.get("properties", [])
-                value = _solid(properties)
+                value = _collision_mode(properties)
                 if value is not None:
                     overrides[first + index] = value
                 from .contacts import _named_group
@@ -251,7 +250,7 @@ def _variant(
 def _tile_layer(
     item: dict[str, object],
     base: dict[str, Image],
-    overrides: dict[int, bool],
+    overrides: dict[int, _CollisionMode],
     groups: dict[int, str],
     variants: dict[str, Image],
     dimensions: tuple[int, int],
@@ -273,8 +272,20 @@ def _tile_layer(
     palette = base.copy()
     for gid in set(gids) - {0}:
         palette[str(gid)] = _variant(gid, base, variants, size)
-    default = _solid(item.get("properties", [])) or False
-    solid = {key for key in palette if overrides.get(int(key) & 0x0FFFFFFF, default)}
+    properties = item.get("properties", [])
+    default = _collision_mode(properties) or "passable"
+    decorative = _boolean_property(properties, "decorative")
+    if decorative and default != "passable":
+        raise AssetError("A decorative layer cannot have a solid or one-way default")
+    solid: set[str] = set()
+    one_way: set[str] = set()
+    if not decorative:
+        for key in palette:
+            mode = overrides.get(int(key) & 0x0FFFFFFF, default)
+            if mode == "solid":
+                solid.add(key)
+            elif mode == "one_way":
+                one_way.add(key)
     rows = [
         [None if gid == 0 else str(gid) for gid in gids[start : start + width]]
         for start in range(0, len(gids), width)
@@ -284,8 +295,11 @@ def _tile_layer(
         palette,
         tile_size=size,
         solid=solid,
+        one_way=one_way,
         body_groups={
-            key: groups[int(key) & 0x0FFFFFFF] for key in solid if int(key) & 0x0FFFFFFF in groups
+            key: groups[int(key) & 0x0FFFFFFF]
+            for key in solid | one_way
+            if int(key) & 0x0FFFFFFF in groups
         },
         x=position[0],
         y=position[1],
@@ -343,3 +357,71 @@ def _color(value: object) -> Color:
         if len(channels) == 4
         else (channels[0], channels[1], channels[2])
     )
+
+
+def _load_map(
+    source: AssetPath, x: float, y: float, layer: int | None, *, root: Path | None = None
+) -> tuple[dict[str, TileMap], dict[str, Point], dict[str, Bounds], Color | None]:
+    """Read and normalize one map, using the selected source for all references."""
+    data = _document(source)
+    if (
+        data.get("orientation") != "orthogonal"
+        or _bool(data.get("infinite", False), "infinite")
+        or data.get("renderorder", "right-down") != "right-down"
+    ):
+        raise AssetError("Use a finite orthogonal right-down Tiled JSON map")
+    width, height = (
+        _int(data.get("width"), "width", 1),
+        _int(data.get("height"), "height", 1),
+    )
+    size = (
+        _int(data.get("tilewidth"), "tilewidth", 1),
+        _int(data.get("tileheight"), "tileheight", 1),
+    )
+    palette, overrides, groups = _tilesets(
+        source, _array(data.get("tilesets"), "tilesets"), size, root=root
+    )
+    layers: dict[str, TileMap] = {}
+    points: dict[str, Point] = {}
+    regions: dict[str, Bounds] = {}
+    variants: dict[str, Image] = {}
+    origin = (
+        x + _float(data.get("parallaxoriginx", 0), "parallax origin x"),
+        y - _float(data.get("parallaxoriginy", 0), "parallax origin y"),
+    )
+    flattened = tuple(_flatten(_array(data.get("layers"), "layers")))
+    if layer is None:
+        layer = -sum(item.get("type") == "tilelayer" for _, item in flattened)
+    for name, item in flattened:
+        try:
+            position = (
+                x + _float(item.get("offsetx", 0), "offset x"),
+                y - _float(item.get("offsety", 0), "offset y"),
+            )
+            if item.get("type") == "tilelayer":
+                if name in layers:
+                    raise AssetError("Duplicate qualified layer name")
+                layers[name] = _tile_layer(
+                    item,
+                    palette,
+                    overrides,
+                    groups,
+                    variants,
+                    (width, height),
+                    size,
+                    position,
+                    origin,
+                    layer + len(layers),
+                )
+            elif item.get("type") == "objectgroup":
+                _markers(name, item, position, points, regions)
+            else:
+                raise AssetError(
+                    "Only tile layers, groups and point/rectangle object layers are supported"
+                )
+        except (AssetError, ValueError, TypeError, KeyError) as error:
+            raise AssetError(f"Layer {name}: {error}") from error
+    if not layers:
+        raise AssetError("At least one tile layer is required")
+    background = _color(data["backgroundcolor"]) if "backgroundcolor" in data else None
+    return layers, points, regions, background

@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 from typing import cast
 
+from ._asset_files import AssetPath
 from .errors import AssetError
 from .geometry import _integer, _number
 
@@ -19,7 +19,7 @@ def _pairs(items: list[tuple[str, object]]) -> dict[str, object]:
     return result
 
 
-def _document(path: Path) -> dict[str, object]:
+def _document(path: AssetPath) -> dict[str, object]:
     try:
         value: object = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_pairs)
         return _object(value, str(path))

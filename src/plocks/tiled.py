@@ -6,16 +6,27 @@ from collections.abc import Mapping
 from pathlib import Path
 from types import MappingProxyType
 
-from ._asset_json import _array, _bool, _document, _float, _int
-from ._tiled import _color, _flatten, _markers, _tile_layer, _tilesets
+from ._asset_files import _asset_path
+from ._tiled import _load_map
 from .errors import AssetError
 from .geometry import Bounds, Color, Point, _integer, _number
-from .imaging import Image
 from .tiling import TileMap
+
+
+def _marker[T](markers: Mapping[str, T], name: str) -> T:
+    if name in markers:
+        return markers[name]
+    matches = [key for key in markers if "/" not in name and key.rsplit("/", 1)[-1] == name]
+    if len(matches) == 1:
+        return markers[matches[0]]
+    raise KeyError(f"Select a marker {name!r}; available: {', '.join(matches or markers)}")
 
 
 class TiledMap:
     """Import a finite orthogonal JSON map without opening a window or adding objects.
+
+    Load a TMJ file or a game ZIP. For ZIPs with several maps, pass the
+    exported map name as map=.
 
     x/y place the map's top-left in world coordinates. layers contains editable
     TileMaps; points and regions are authored world coordinates, not live parents.
@@ -24,79 +35,34 @@ class TiledMap:
 
     __slots__ = ("_background", "_layers", "_points", "_regions")
 
-    def __init__(self, path: str | Path, *, x: float = 0, y: float = 0, layer: int = 0) -> None:
+    def __init__(
+        self,
+        path: str | Path,
+        *,
+        map: str | None = None,
+        x: float = 0,
+        y: float = 0,
+        layer: int | None = 0,
+    ) -> None:
         path = Path(path)
-        x, y, layer = _number(x, "x"), _number(y, "y"), _integer(layer, "layer")
+        x, y = _number(x, "x"), _number(y, "y")
+        if layer is not None:
+            layer = _integer(layer, "layer")
         try:
-            data = _document(path)
-            if (
-                data.get("orientation") != "orthogonal"
-                or _bool(data.get("infinite", False), "infinite")
-                or data.get("renderorder", "right-down") != "right-down"
-            ):
-                raise AssetError("Use a finite orthogonal right-down Tiled JSON map")
-            width, height = (
-                _int(data.get("width"), "width", 1),
-                _int(data.get("height"), "height", 1),
-            )
-            size = (
-                _int(data.get("tilewidth"), "tilewidth", 1),
-                _int(data.get("tileheight"), "tileheight", 1),
-            )
-            palette, overrides, groups = _tilesets(
-                path, _array(data.get("tilesets"), "tilesets"), size
-            )
-            layers: dict[str, TileMap] = {}
-            points: dict[str, Point] = {}
-            regions: dict[str, Bounds] = {}
-            variants: dict[str, Image] = {}
-            origin = (
-                x + _float(data.get("parallaxoriginx", 0), "parallax origin x"),
-                y - _float(data.get("parallaxoriginy", 0), "parallax origin y"),
-            )
-            for name, item in _flatten(_array(data.get("layers"), "layers")):
-                try:
-                    position = (
-                        x + _float(item.get("offsetx", 0), "offset x"),
-                        y - _float(item.get("offsety", 0), "offset y"),
-                    )
-                    if item.get("type") == "tilelayer":
-                        if name in layers:
-                            raise AssetError("Duplicate qualified layer name")
-                        layers[name] = _tile_layer(
-                            item,
-                            palette,
-                            overrides,
-                            groups,
-                            variants,
-                            (width, height),
-                            size,
-                            position,
-                            origin,
-                            layer + len(layers),
-                        )
-                    elif item.get("type") == "objectgroup":
-                        _markers(name, item, position, points, regions)
-                    else:
-                        raise AssetError(
-                            "Only tile layers, groups and point/rectangle object layers are supported"
-                        )
-                except (AssetError, ValueError, TypeError, KeyError) as error:
-                    raise AssetError(f"Layer {name}: {error}") from error
-            if not layers:
-                raise AssetError("At least one tile layer is required")
+            with _asset_path(path, "assets/maps", ".tmj", map) as source:
+                layers, points, regions, background = _load_map(
+                    source, x, y, layer, root=path if path.is_dir() else None
+                )
             self._layers: Mapping[str, TileMap] = MappingProxyType(layers)
             self._points: Mapping[str, Point] = MappingProxyType(points)
             self._regions: Mapping[str, Bounds] = MappingProxyType(regions)
-            self._background = (
-                _color(data["backgroundcolor"]) if "backgroundcolor" in data else None
-            )
+            self._background = background
         except (AssetError, ValueError, TypeError, KeyError) as error:
             raise AssetError(f"Cannot import Tiled map {path}: {error}") from error
 
     @property
     def layers(self) -> Mapping[str, TileMap]:
-        """TileMaps in authored painting order; add each to a Stage explicitly."""
+        """TileMaps in authored painting order; add the level or individual layers to a Stage."""
         return self._layers
 
     @property
@@ -108,6 +74,14 @@ class TiledMap:
     def regions(self) -> Mapping[str, Bounds]:
         """Named authored rectangles in world coordinates, not automatic colliders."""
         return self._regions
+
+    def point(self, name: str) -> Point:
+        """Find an imported world position by qualified or unique short name."""
+        return _marker(self._points, name)
+
+    def region(self, name: str) -> Bounds:
+        """Find an imported rectangle by qualified or unique short name."""
+        return _marker(self._regions, name)
 
     @property
     def background(self) -> Color | None:

@@ -110,7 +110,8 @@ Choose from characters, items, tiles, and scenery. Living characters have
 eight poses each, with Python code for every picture. [Browse the full art gallery](docs/art/library.md)
 
 Run `plocks art` to browse offline and copy code into your game. To draw your
-own characters or paint a level, try the [Pixelorama and Tiled lessons](docs/art/index.md).
+own characters or paint a level, try the [art lessons](docs/art/index.md),
+including [loading a SpriteShed game artwork ZIP](docs/art/spriteshed.md).
 
 ## Examples
 

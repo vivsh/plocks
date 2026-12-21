@@ -419,3 +419,11 @@ Sprite(hero.image, contact_with={"*": 1})  # error
 TileMap(["#"], {"#": hero.image}, tile_size=(32, 32), body_groups={"#": 1})  # error
 TileMap(["#"], {"#": hero.image}, tile_size=(32, 32), contact_with={"#": Contact(bounce=1)})  # error
 stage.physics.contact("hero", "*", bounce="high")  # error
+
+from plocks import ArtPack
+pack = ArtPack("village.zip")
+pack.sheet(1)  # error
+pack.image("knight", frame=1.5)  # error
+pack.map(layer="back")  # error
+pack.map().point(1)  # error
+stage.add(pack)  # error

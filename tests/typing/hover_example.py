@@ -8,10 +8,13 @@ from typing import assert_type
 from plocks import (
     Action,
     Actor,
+    AnimationSheet,
+    ArtPack,
     BodyType,
     Box,
     CastHit,
     CastTarget,
+    Circle,
     Click,
     Collision,
     Contact,
@@ -23,6 +26,7 @@ from plocks import (
     GamepadDown,
     GamepadPress,
     GamepadRelease,
+    Image,
     Key,
     Message,
     Not,
@@ -31,6 +35,7 @@ from plocks import (
     Sprite,
     Stage,
     TiledBackground,
+    TiledMap,
     TileMap,
     distance,
 )
@@ -38,6 +43,16 @@ from plocks import (
 
 def main() -> None:
     stage = Stage(physics=True)
+    art = ArtPack("village.zip")
+    assert_type(art.maps, tuple[str, ...])
+    assert_type(art.image("hero", frame="idle"), Image)
+    assert_type(art.sheet("hero"), AnimationSheet)
+    assert_type(art.sheet().shape, Box | Circle | None)
+    level = art.map()
+    assert_type(level, TiledMap)
+    assert_type(level.point("player_start"), tuple[float, float])
+    stage.add(level, Sprite(art.image()))
+    stage.remove(level)
     section = TileMap(["#"], {"#": "ground.png"}, tile_size=(32, 32))
     assert_type(section.join(section, direction="right"), TileMap)
     assert_type(section.extend(["#"]), TileMap)
@@ -420,6 +435,16 @@ def clone_example() -> None:
     from plocks import Joint, Skeleton
 
     stage = Stage(physics=True)
+    art = ArtPack("village.zip")
+    assert_type(art.maps, tuple[str, ...])
+    assert_type(art.image("hero", frame="idle"), Image)
+    assert_type(art.sheet("hero"), AnimationSheet)
+    assert_type(art.sheet().shape, Box | Circle | None)
+    level = art.map()
+    assert_type(level, TiledMap)
+    assert_type(level.point("player_start"), tuple[float, float])
+    stage.add(level, Sprite(art.image()))
+    stage.remove(level)
     stage.gamepads[0].map_key(Key.F, GamepadButton.B)
     stage.gamepads[0].map_key(Key.H, GamepadButton.Y)
     stage.gamepads[0].map_key(Key.LEFT, GamepadButton.LEFT)
@@ -481,6 +506,16 @@ def gameplay_foundations() -> None:
     from plocks import Button, Hinge, Label, Motor, Point, ProgressBar, Rope, Spring
 
     stage = Stage(physics=True)
+    art = ArtPack("village.zip")
+    assert_type(art.maps, tuple[str, ...])
+    assert_type(art.image("hero", frame="idle"), Image)
+    assert_type(art.sheet("hero"), AnimationSheet)
+    assert_type(art.sheet().shape, Box | Circle | None)
+    level = art.map()
+    assert_type(level, TiledMap)
+    assert_type(level.point("player_start"), tuple[float, float])
+    stage.add(level, Sprite(art.image()))
+    stage.remove(level)
     hero = Sprite("hero.png", state=PlayerState)
     coin = Sprite("coin.png", state=PlayerState)
     stage.add(hero)

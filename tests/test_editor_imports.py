@@ -6,14 +6,27 @@ import json
 import shutil
 import struct
 import zlib
+from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 from typing import cast
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 import pygame
 import pytest
 from PIL import Image as PillowImage
 
-from plocks import AssetError, Bounds, Image, PixeloramaSheet, Sprite, Stage, TiledMap, TileMap
+from plocks import (
+    AnimationSheet,
+    AssetError,
+    Bounds,
+    Image,
+    PixeloramaSheet,
+    Sprite,
+    Stage,
+    TiledMap,
+    TileMap,
+)
 from plocks._asset_json import _document
 from plocks._render import _tiles
 from plocks._runtime import advance, close
@@ -34,6 +47,192 @@ def save(path: Path, data: dict[str, object]) -> None:
 def ticks(stage: Stage, count: int) -> None:
     for _ in range(count):
         advance(stage, (stage._last_wall or 0.0) + 1 / stage.tick_rate)
+
+
+def neutral_sheet() -> tuple[bytes, dict[str, object]]:
+    atlas = PillowImage.new("RGBA", (6, 2))
+    for index, color in enumerate(("red", "green", "blue")):
+        atlas.paste(color, (index * 2, 0, index * 2 + 2, 2))
+    buffer = BytesIO()
+    atlas.save(buffer, format="PNG")
+    png = buffer.getvalue()
+    return png, {
+        "format": "plocks.animation-sheet",
+        "version": 1,
+        "atlas_sha256": sha256(png).hexdigest(),
+        "frame_size": [2, 2],
+        "anchor": [1, 2],
+        "frames": [
+            {"name": name, "rect": [i * 2, 0, 2, 2]}
+            for i, name in enumerate(("red", "green", "blue"))
+        ],
+        "animations": [
+            {"name": "idle", "steps": [{"frame": 0, "duration_ms": 100}]},
+            {
+                "name": "walk",
+                "steps": [
+                    {"frame": 2, "duration_ms": 100},
+                    {"frame": 0, "duration_ms": 200},
+                    {"frame": 2, "duration_ms": 100},
+                ],
+            },
+        ],
+    }
+
+
+def game_archive(path: Path, *, multiple: bool = False) -> Path:
+    png, metadata = neutral_sheet()
+    with ZipFile(path, "w", compression=ZIP_DEFLATED) as archive:
+        archive.write(ART / "jungle.tmj", "assets/maps/jungle.tmj")
+        archive.write(ART / "ground.png", "assets/maps/ground.png")
+        archive.writestr("assets/sprites/hero.png", png)
+        archive.writestr("assets/sprites/hero.json", json.dumps(metadata))
+        if multiple:
+            archive.write(ART / "jungle.tmj", "assets/maps/second.tmj")
+            archive.writestr("assets/sprites/friend.png", png)
+            archive.writestr("assets/sprites/friend.json", json.dumps(metadata))
+    return path
+
+
+def test_game_zip_loads_world_and_timed_sprite_without_extraction(tmp_path: Path) -> None:
+    path = game_archive(tmp_path / "game.zip")
+    level = TiledMap(path, x=-160, y=64)
+    sheet = AnimationSheet(path)
+    assert list(tmp_path.iterdir()) == [path]
+    path.unlink()
+    assert level.points["Spawns/player_start"] == (-100, -44)
+    assert level.bounds == Bounds(-160, -96, 160, 64)
+    assert level.layers["Ground"].get_tile(row=4, column=0) == "1"
+    assert sheet.animations == ("idle", "walk")
+    assert [frame.anchor for frame in sheet.frames] == [(1, 2)] * 3
+    assert sheet.frames[2].to_pillow().getpixel((0, 0)) == (0, 0, 255, 255)
+    with pytest.raises(KeyError):
+        sheet.animation("missing")
+    with pytest.raises(AttributeError):
+        sheet._frames = {}  # type: ignore[misc]
+    first, second = sheet.animation(), sheet.animation()
+    first.move(9)
+    assert len(first._commands) == len(second._commands) + 1
+
+    stage = Stage()
+    for layer in level.layers.values():
+        stage.add(layer)
+    hero = Sprite(sheet.frames[0])
+    hero.position = level.points["Spawns/player_start"]
+    stage.add(hero)
+    stage._state, stage._last_wall = "running", 0.0
+    try:
+        action = hero.act(sheet.animation("walk"))
+        ticks(stage, 1)
+        assert hero.image is sheet.frames[2]
+        ticks(stage, 5)
+        assert hero.image is sheet.frames[0]
+        ticks(stage, 12)
+        assert hero.image is sheet.frames[2] and not action.done
+        ticks(stage, 7)
+        assert action.done
+    finally:
+        close(stage)
+
+
+def test_game_zip_selects_export_names(tmp_path: Path) -> None:
+    path = game_archive(tmp_path / "game.zip", multiple=True)
+    with pytest.raises(AssetError, match="available: jungle, second"):
+        TiledMap(path)
+    with pytest.raises(AssetError, match="available: hero, friend"):
+        AnimationSheet(path)
+    assert TiledMap(path, map="second").bounds == TiledMap(path, map="jungle").bounds
+    assert AnimationSheet(path, sprite="friend", anchor=(0, 0)).frames[0].anchor == (0, 0)
+    with pytest.raises(AssetError, match="available"):
+        AnimationSheet(path, sprite="absent")
+
+
+def test_neutral_sheet_loads_loose_files_and_validates_digest(tmp_path: Path) -> None:
+    png, metadata = neutral_sheet()
+    image = tmp_path / "hero.png"
+    image.write_bytes(png)
+    (tmp_path / "hero.json").write_text(json.dumps(metadata))
+    assert AnimationSheet(image).frames[0].anchor == (1, 2)
+    path = tmp_path / "custom.json"
+    path.write_text(json.dumps(metadata))
+    assert AnimationSheet(image, metadata=path, anchor=(3, 4)).frames[0].anchor == (3, 4)
+    metadata["atlas_sha256"] = "0" * 64
+    path.write_text(json.dumps(metadata))
+    with pytest.raises(AssetError, match="SHA-256"):
+        AnimationSheet(image, metadata=path)
+
+
+@pytest.mark.parametrize("problem", ["rect", "duplicate", "frame", "duration", "clip"])
+def test_neutral_sheet_rejects_invalid_metadata(tmp_path: Path, problem: str) -> None:
+    png, metadata = neutral_sheet()
+    frames = cast(list[dict[str, object]], metadata["frames"])
+    clips = cast(list[dict[str, object]], metadata["animations"])
+    steps = cast(list[dict[str, object]], clips[1]["steps"])
+    if problem == "rect":
+        frames[0]["rect"] = [6, 0, 2, 2]
+    elif problem == "duplicate":
+        frames[1]["rect"] = frames[0]["rect"]
+    elif problem == "frame":
+        steps[0]["frame"] = 3
+    elif problem == "duration":
+        steps[0]["duration_ms"] = 0
+    else:
+        clips[1]["name"] = clips[0]["name"]
+    with ZipFile(tmp_path / "bad.zip", "w") as archive:
+        archive.writestr("assets/sprites/hero.png", png)
+        archive.writestr("assets/sprites/hero.json", json.dumps(metadata))
+    with pytest.raises(AssetError):
+        AnimationSheet(tmp_path / "bad.zip")
+
+
+@pytest.mark.parametrize("entry", ["../outside", "/outside", "assets/maps/JUNGLE.tmj", "link"])
+def test_game_zip_rejects_unsafe_and_duplicate_entries(tmp_path: Path, entry: str) -> None:
+    path = game_archive(tmp_path / "game.zip")
+    with ZipFile(path, "a") as archive:
+        info = ZipInfo(entry)
+        if entry == "link":
+            info.create_system = 3
+            info.external_attr = 0o120777 << 16
+        archive.writestr(info, "bad")
+    with pytest.raises(AssetError, match="Unsafe|relative local|Duplicate"):
+        TiledMap(path)
+    with pytest.raises(AssetError):
+        AnimationSheet(path)
+
+
+def test_game_zip_resolves_nested_tiles_and_rejects_escapes(tmp_path: Path) -> None:
+    data = _document(ART / "jungle.tmj")
+    tileset = cast(list[dict[str, object]], data["tilesets"])[0]
+    data["tilesets"] = [{"firstgid": tileset["firstgid"], "source": "../tiles/ground.tsj"}]
+    path = tmp_path / "game.zip"
+    for image in ("ground.png", "../../../ground.png"):
+        tileset["image"] = image
+        with ZipFile(path, "w") as archive:
+            archive.writestr("assets/maps/jungle.tmj", json.dumps(data))
+            archive.writestr("assets/tiles/ground.tsj", json.dumps(tileset))
+            archive.write(ART / "ground.png", "assets/tiles/ground.png")
+        if image.startswith("../../../"):
+            with pytest.raises(AssetError, match="escapes the game ZIP"):
+                TiledMap(path)
+        else:
+            assert TiledMap(path).layers["Ground"].get_tile(row=4, column=0) == "1"
+
+
+def test_game_zip_limits_and_missing_or_corrupt_sources(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "bad.zip"
+    path.write_bytes(b"not a ZIP")
+    with pytest.raises(AssetError, match="Cannot read game ZIP"):
+        TiledMap(path)
+    png, _ = neutral_sheet()
+    with ZipFile(path, "w") as archive:
+        archive.writestr("assets/sprites/hero.png", png)
+    with pytest.raises(AssetError, match="missing referenced asset hero.json"):
+        AnimationSheet(path)
+    monkeypatch.setattr("plocks._asset_files._MAX_ARCHIVE_BYTES", 1)
+    with pytest.raises(AssetError, match="archive limits"):
+        AnimationSheet(path)
 
 
 def test_real_pixelorama_tag_timing_and_immutable_pixels(tmp_path: Path) -> None:
